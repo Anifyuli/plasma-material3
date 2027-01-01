@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Screenshot a whole desktop with the built theme, in a virtual session that never touches yours.
-# Usage: tools/preview-desktop.sh dark|light out.png [client command]    (run ./build.py first)
+# Usage: tools/preview-desktop.sh dark|light out.png [client command]    (run ./install.sh or ./build.py first)
 set -euo pipefail
 mode=${1^} out=$(realpath -m "$2")
-client=${3:-"python3 '$(realpath "$(dirname "$0")")/window.py'"}
+client=${3:-'dolphin "$HOME"'}
 dist=$(realpath "$(dirname "$0")/../dist")
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-mkdir -p "$tmp"/{config,cache,data}
+mkdir -p "$tmp"/{config,cache,data,home/{Documents,Downloads,Music,Pictures,Videos}}
 mkdir -m 700 "$tmp/run"
 pkg=com.anifyuli.material3${mode,,}.desktop
 { cat "$dist/color-schemes/Material3$mode.colors"
@@ -27,7 +27,7 @@ sleep 5
 timeout 15 spectacle -b -n -f -o "$out"
 kill \$client \$shell
 I
-env -u WAYLAND_DISPLAY -u DISPLAY HOME="$tmp" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" \
+env -u WAYLAND_DISPLAY -u DISPLAY HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" \
     XDG_DATA_HOME="$tmp/data" XDG_RUNTIME_DIR="$tmp/run" XDG_DATA_DIRS="$dist:${ICONS_DIR:+$ICONS_DIR:}/usr/share" \
     XDG_CURRENT_DESKTOP=KDE KDE_FULL_SESSION=true KDE_SESSION_VERSION=6 KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 \
     UNION_STYLE_NAME=material-3 UNION_DISABLE_STYLE_CACHE=1 QT_QPA_PLATFORM= \

@@ -155,10 +155,11 @@ menu, .menu, .context-menu, popover.background > contents { border-radius: 12px;
 tooltip, tooltip.background { border-radius: 6px; }
 
 /* ---- Window buttons of apps that draw their own title bar ----
- * The icons come from the Material 3 icon theme. Breeze GTK and the rules KDE exports draw their own shapes
- * as a background and hide the icon; :not(.m3) only raises the specificity above theirs. */
-headerbar button.titlebutton:not(.m3):not(.m3), .titlebar button.titlebutton:not(.m3):not(.m3),
-windowcontrols > button:not(.m3):not(.m3) {
+ * The icons come from the Material 3 icon theme, the circles match the KWin decoration. In GTK 3 a KDE module
+ * loads its own button pictures after this file, and no selector can beat those, so they get no size. */
+headerbar button.titlebutton,
+.titlebar button.titlebutton,
+windowcontrols > button {
     min-width: 24px;
     min-height: 24px;
     margin: 0 2px;
@@ -166,16 +167,28 @@ windowcontrols > button:not(.m3):not(.m3) {
     border: none;
     box-shadow: none;
     background-image: none;
+    background-size: 0 0;
+    background-repeat: no-repeat;
     background-color: transparent;
+    color: inherit;
 }
-headerbar button.titlebutton:not(.m3):not(.m3) image, .titlebar button.titlebutton:not(.m3):not(.m3) image,
-windowcontrols > button:not(.m3):not(.m3) > image {
+headerbar button.titlebutton image,
+.titlebar button.titlebutton image,
+windowcontrols > button image {
     padding: 0;
     color: inherit;
     background-image: none;
     background-color: transparent;
 }
-headerbar button.titlebutton:not(.m3):not(.m3):hover, .titlebar button.titlebutton:not(.m3):not(.m3):hover,
-windowcontrols > button:not(.m3):not(.m3):hover { background-color: alpha(currentColor, 0.14); }
-headerbar button.titlebutton:not(.m3):not(.m3):active, .titlebar button.titlebutton:not(.m3):not(.m3):active,
-windowcontrols > button:not(.m3):not(.m3):active { background-color: alpha(currentColor, 0.28); }
+headerbar button.titlebutton:hover,
+.titlebar button.titlebutton:hover,
+windowcontrols > button:hover { background-color: @md_tonal; }
+headerbar button.titlebutton:active,
+.titlebar button.titlebutton:active,
+windowcontrols > button:active { background-color: @md_tonal_press; }
+headerbar button.titlebutton.close:hover,
+.titlebar button.titlebutton.close:hover,
+windowcontrols > button.close:hover { background-color: @error_color_breeze; color: @md_on_primary; }
+headerbar button.titlebutton.close:active,
+.titlebar button.titlebutton.close:active,
+windowcontrols > button.close:active { background-color: alpha(@error_color_breeze, 0.8); }

@@ -5,10 +5,13 @@
 #   --gtk         install, then style GTK 3, GTK 4 and libadwaita apps too
 #   --lockscreen  install, then use the wallpaper on the lock screen
 #   --login       install, then use the wallpaper in Plasma Login Manager (asks for sudo)
+# Installed from a package this is the command plasma-material3, which skips the install step.
 # ICONS=Papirus ./install.sh ... uses another installed icon theme (default: Papirus if installed, then PlasmaGroovbx, then Breeze).
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$(realpath "$0")")"
+packaged=; [[ -f build.py ]] || packaged=1
 data=${XDG_DATA_HOME:-$HOME/.local/share}
+[[ ! $packaged ]] || data=$(realpath ..)
 config=${XDG_CONFIG_HOME:-$HOME/.config}
 import="@import 'material-3.css';"
 cursor_link=$HOME/.icons/Material3Cursors
@@ -24,7 +27,7 @@ paths=(
     union/styles/material-3
     wallpapers/Material3{,Animated}
 )
-usage() { sed -n 3,8p "$0"; exit 2; }
+usage() { sed -n 3,9p "$0"; exit 2; }
 has_icons() {
     local d
     for d in "$data" "$HOME/.local/share" /usr/local/share /usr/share; do
@@ -61,6 +64,7 @@ case "${1:-}" in
         [[ -f $config/gtk-$v/gtk.css ]] && sed -i "\|$import|d" "$config/gtk-$v/gtk.css"
         rm -rf "$config/gtk-$v/material-3.css" "$config/gtk-$v/material-3"
     done
+    [[ ! $packaged ]] || { echo "Settings reverted. Remove the files with your package manager."; exit; }
     for p in "${paths[@]}"; do rm -rf -- "${data:?}/$p"; done
     if [[ $data == "$HOME/.local/share" && -L $cursor_link ]]; then
         rm -- "$cursor_link"
@@ -74,6 +78,7 @@ esac
 mode=${2:-auto}
 [[ $mode == auto || $mode == dark || $mode == light ]] || usage
 
+if [[ ! $packaged ]]; then
 # The style builds on Union's own Breeze CSS: find it instead of assuming /usr.
 breeze=
 IFS=: read -ra dirs <<<"${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
@@ -126,6 +131,7 @@ fi
 # Ask running KDE apps to load their icons again.
 dbus-send --session --type=signal /KIconLoader org.kde.KIconLoader.iconChanged int32:0 2>/dev/null || true
 echo "Installed to $data"
+fi
 
 if [[ ${1:-} == --apply ]]; then
     # Global Themes cannot carry unionStyle, so set it here.
@@ -171,7 +177,7 @@ if [[ ${1:-} == --login ]]; then
     [[ -f $conf ]] || { echo "Plasma Login Manager is not installed." >&2; exit 1; }
     # The greeter runs as its own user and cannot read your home directory.
     sudo mkdir -p /usr/local/share/wallpapers
-    sudo cp -rT dist/wallpapers/Material3 /usr/local/share/wallpapers/Material3
+    sudo cp -rT "$data/wallpapers/Material3" /usr/local/share/wallpapers/Material3
     sudo cp -n "$conf" "$conf.before-material-3"
     sudo kwriteconfig6 --file "$conf" "${image[@]}" Image file:///usr/local/share/wallpapers/Material3/
     echo "Login wallpaper set. For colours: System Settings > Login Screen > Apply Plasma Settings."

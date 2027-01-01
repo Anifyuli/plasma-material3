@@ -50,6 +50,10 @@ def rgb(h):
     return ",".join(str(int(h[i:i + 2], 16)) for i in (0, 2, 4))
 
 
+def hexa(rgb_text):
+    return "".join(f"{int(v):02x}" for v in rgb_text.split(",")[:3])
+
+
 def contrast(a, b):
     def lum(h):
         c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
@@ -57,6 +61,11 @@ def contrast(a, b):
         return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]
     hi, lo = sorted((lum(a), lum(b)), reverse=True)
     return (hi + .05) / (lo + .05)
+
+
+def readable(colour, text, bg):
+    """Pull a text colour towards the normal text colour until it passes WCAG AA on bg."""
+    return next((m for m in (mix(colour, text, t / 20) for t in range(21)) if contrast(m, bg) >= 4.5), text)
 
 
 def write(path, text):
@@ -84,6 +93,14 @@ def color_scheme(mode, source, on, surface):
     view = re.search(r"(?ms)^\[Colors:View\]\n.*?^BackgroundNormal=([^\n]*)", text).group(1)
     text, n = re.subn(r"(?ms)^(\[Colors:View\]\n.*?^BackgroundAlternate=)[^\n]*", rf"\g<1>{view},0", text, count=1)
     assert n, f"{source}: no alternate row colour"
+    # Secondary text, links and status colours are too pale to read on the light palette.
+    def legible(group):
+        body = group.group()
+        value = lambda key: hexa(re.search(rf"(?m)^{key}=(.*)$", body).group(1))
+        normal, bg = value("ForegroundNormal"), value("BackgroundNormal")
+        return re.sub(r"(?m)^(Foreground(?!Normal)\w+=)(.*)$",
+                      lambda m: m[1] + rgb(readable(hexa(m[2]), normal, bg)), body)
+    text = re.sub(r"(?ms)^\[Colors:.*?(?=^\[|\Z)", legible, text)
     text, n = re.subn(r"(?m)^((?:in)?activeBackground=).*$", rf"\g<1>{rgb(surface)}", text)
     assert n == 2, f"{source}: expected two title bar colours"
     return re.sub(r"(?m)^Name=.*$", f"Name=Material 3 {mode}", text)
@@ -99,10 +116,7 @@ def konsole_scheme(mode, source):
     red, green, yellow, magenta, blue = (view["Foreground" + n] for n in (
         "Negative", "Positive", "Neutral", "Visited", "Link"))
 
-    def readable(colour):
-        return next(m for m in (mix(colour, fg, t / 20) for t in range(21)) if contrast(m, bg) >= 4.5)
-
-    ansi = [readable(x) for x in (red, green, yellow, blue, magenta, mix(blue, green, .5))]
+    ansi = [readable(x, fg, bg) for x in (red, green, yellow, blue, magenta, mix(blue, green, .5))]
     dim, soft = mix(bg, fg, .25), mix(bg, fg, .8)  # ANSI black and white
     ansi = [dim, *ansi, soft] if mode == "Dark" else [soft, *ansi, dim]
     out = []
