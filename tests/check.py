@@ -70,6 +70,12 @@ def plasma_style():
             notes=" ".join(x + "-notes" for x in "white black red orange yellow green blue pink".split()),
             timer=" ".join(x + end for end in ("", "_1") for x in [*"0123456789", "separator"])).items():
         assert set(wanted.split()) <= set(ids[f"widgets/{name}.svg"]), name
+    for hand in ("HourHand", "MinuteHand", "SecondHand"):
+        box, shape = ids["widgets/clock.svg"][hand]
+        r = float(shape.get("r", 0))
+        left = float(shape.get("x", 0)) if not r else float(shape.get("cx")) - r
+        right = left + float(shape.get("width", 2 * r))
+        assert left >= 1 and right <= float(box.get("width")) - 1, f"{hand} would have jagged edges when turned"
 
 
 # ---------------------------------------------------------------- the command, as a package installs it

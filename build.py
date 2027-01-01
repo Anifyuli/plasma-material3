@@ -405,12 +405,13 @@ def plasma_style():
     dots = "".join(f'<circle cx="{100 + 80 * math.sin(a):.2f}" cy="{100 - 80 * math.cos(a):.2f}" '
                    f'r="{3 if a in turns[::90] else 1.8}" {c("Text", .55)}/>' for a in turns[::30])
     s.item("ClockFace", 200, 200, f'<path d="M{edge}Z" {c("Background")}/><path d="M{edge}Z" {c("ViewFocus", .2)}/>{dots}')
+    # Empty 2 px around them: Plasma turns the picture, and its own edge would be jagged.
     for hand, w, h, paint in (("HourHand", 16, 60, c("ViewFocus")), ("MinuteHand", 10, 82, c("Text"))):
-        s.item(hand, w, h, f'<rect width="{w}" height="{h}" rx="{w / 2}" {paint}/>')
-    s.item("SecondHand", 10, 85, f'<circle cx="5" cy="80" r="5" {c("ViewFocus")}/>')
+        s.item(hand, w + 4, h + 4, f'<rect x="2" y="2" width="{w}" height="{h}" rx="{w / 2}" {paint}/>')
+    s.item("SecondHand", 14, 89, f'<circle cx="7" cy="82" r="5" {c("ViewFocus")}/>')
     for hand in ("HourHandShadow", "MinuteHandShadow", "SecondHandShadow", "Glass"):
         s.mark(hand)
-    s.item("HandCenterScrew", 6, 6, f'<circle cx="3" cy="3" r="3" {c("Background")}/>')
+    s.item("HandCenterScrew", 8, 8, f'<circle cx="4" cy="4" r="3" {c("Background")}/>')
 
     # Timer: digits of one rounded stroke; those ending in _1 are shown when the time is up.
     s = sheet("widgets/timer")
@@ -433,12 +434,12 @@ def plasma_style():
                              green="b9e6a8", blue="aed4ff", pink="ffc2dc").items():
         s.item(name + "-notes", 200, 200, f'<rect width="200" height="200" rx="14" fill="#{colour}"/>')
 
-    # Buttons on icons on the desktop
+    # Buttons on icons on the desktop. Not up to the edge, which cuts them off at 125% scale.
     s = sheet("widgets/action-overlays")
     for name, lines, on in (("add", "M8 4.5V11.5M4.5 8H11.5", "ViewFocus"), ("remove", "M4.5 8H11.5", "NegativeText"),
                             ("open", "M8 11.5V4.5M5 7.5L8 4.5L11 7.5", "ViewFocus")):
         for state, paint in (("normal", c("Text")), ("hover", c(on)), ("pressed", c(on))):
-            s.item(f"{name}-{state}", 16, 16, f'<circle cx="8" cy="8" r="8" {paint}/><path d="{lines}" fill="none" '
+            s.item(f"{name}-{state}", 16, 16, f'<circle cx="8" cy="8" r="7.4" {paint}/><path d="{lines}" fill="none" '
                    'class="ColorScheme-Background" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" '
                    'stroke-linejoin="round"/>')
 
