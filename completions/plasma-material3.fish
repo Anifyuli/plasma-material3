@@ -10,4 +10,5 @@ complete -c plasma-material3 -n $first -l full -d 'All of the above'
 complete -c plasma-material3 -n $first -l list -d 'List the installed palettes'
 complete -c plasma-material3 -n $first -l remove -d 'Go back to Breeze'
 complete -c plasma-material3 -n $rest -a 'auto dark light' -d Mode
+complete -c plasma-material3 -n $rest -a 'still animated keep' -d Wallpaper
 complete -c plasma-material3 -n $rest -a '(plasma-material3 --list 2>/dev/null)' -d Palette

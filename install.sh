@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Usage: ./install.sh [--apply | --gtk | --lockscreen | --login | --full | --list | --remove] [auto|dark|light] [PALETTE|all]
+# Usage: ./install.sh [--apply | --gtk | --lockscreen | --login | --full | --list | --remove] [auto|dark|light] [PALETTE|all] [still|animated|keep]
 #   --apply       install, then switch to the theme (auto, the default: light by day, dark by night)
 #   --gtk         install, then style GTK 3, GTK 4 and libadwaita apps too
 #   --lockscreen  install, then use the wallpaper on the lock screen
 #   --login       install, then use the wallpaper in Plasma Login Manager (asks for sudo)
 #   --full        all four of the above
-#   --list        only print the palettes that can be used
+#   --list        only print the palettes that can be used ("--list all": those not installed too)
 #   PALETTE       baseline gruvbox catppuccin nord tokyonight kanagawa rosepine onedark synthwave dracula ristretto pipboy
 #                 (default: the one in use, otherwise baseline; --apply and --full ask)
+#   still ...     the wallpaper (default: a new palette brings its own; "keep" leaves yours alone)
 # Installed from a package this is the command plasma-material3, which skips the install step.
 # ICONS=Papirus ./install.sh ... uses another installed icon theme (default: Papirus if installed, then PlasmaGroovbx, then Breeze).
 set -euo pipefail
@@ -17,16 +18,16 @@ packaged=; [[ -f build.py ]] || packaged=1
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 [[ ! $packaged ]] || data=$(realpath ..)
 config=${XDG_CONFIG_HOME:-$HOME/.config}
-import="@import 'material-3.css';"
 image=(--group Greeter --group Wallpaper --group org.kde.image --group General --key)
 
 [[ ${1:-} == --* ]] || set -- "" "$@"  # a palette alone: just install it
 all=($(sed -n 's/^#   PALETTE *//p' "$0"))
-mode=auto palette= palettes=()
+mode=auto palette= wallpaper= palettes=()
 for arg in "${@:2}"; do
-    case " auto dark light all ${all[*]} " in
-    *" $arg "*) [[ $arg == auto || $arg == dark || $arg == light ]] && mode=$arg || palette=$arg ;;
-    *) set -- --help ;;
+    case $arg in
+    auto | dark | light) mode=$arg ;;
+    still | animated | keep) wallpaper=$arg ;;
+    *) [[ " all ${all[*]} " == *" $arg "* ]] && palette=$arg || set -- --help ;;
     esac
 done
 # Gruvbox came first and keeps the plain ids.
@@ -37,6 +38,7 @@ for p in "${all[@]}"; do
     i=$(id "$p")
     [[ $packaged && ! -d $data/plasma/look-and-feel/com.anifyuli.${i,,}dark.desktop ]] || ready+=("$p")
 done
+[[ $palette != all || ${1:-} != --list ]] || ready=("${all[@]}")
 [[ ${1:-} != --list ]] || { [[ ! ${ready[*]} ]] || printf '%s\n' "${ready[@]}"; exit; }
 chosen=$palette used=
 if [[ ! $palette ]]; then
@@ -63,8 +65,15 @@ paths=(
     plasma/desktoptheme/Material3
     plasma/layout-templates/com.anifyuli.material3.shelf
     icons/Material3{Dark,Light}
-    union/styles/material-3
 )
+# Union draws the controls in applications, on top of its own Breeze CSS. Without it they keep Breeze's shapes.
+breeze=
+IFS=: read -ra dirs <<<"${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+for d in "${dirs[@]}" /usr/share; do
+    css=${d%/}/union/styles/breeze/contents/css/style.css
+    [[ -f $css ]] && { breeze=$css; break; }
+done
+[[ ! $breeze && $1 != --remove ]] || paths+=(union/styles/material-3)
 for p in "${palettes[@]}"; do
     i=$(id "$p")
     paths+=(
@@ -76,7 +85,19 @@ for p in "${palettes[@]}"; do
     )
 done
 want() { [[ $1 == "$action" || $action == --full ]]; }
-usage() { sed -n 3,13p "$0"; exit 2; }
+# Adds the GTK style $1 to both GTK versions and keeps the rest of gtk.css.
+gtk_style() {
+    local v css line="@import '$1';"
+    for v in 3.0 4.0; do
+        css=$config/gtk-$v/gtk.css
+        mkdir -p "${css%/*}"
+        cp "gtk/$1" "${css%/*}/"
+        touch "$css"
+        # @import only counts before other rules, so it goes first.
+        grep -qF "$line" "$css" || { printf '%s\n%s' "$line" "$(cat "$css")" >"$css.new"; mv "$css.new" "$css"; }
+    done
+}
+usage() { sed -n '3,/^# ICONS/p' "$0"; exit 2; }
 has_icons() {
     local d
     for d in "$data" "$HOME/.local/share" /usr/local/share /usr/share; do
@@ -112,8 +133,8 @@ case "${1:-}" in
             kwriteconfig6 --notify --file kdeglobals --group KDE --key $key --delete
     done
     for v in 3.0 4.0; do
-        [[ -f $config/gtk-$v/gtk.css ]] && sed -i "\|$import|d" "$config/gtk-$v/gtk.css"
-        rm -rf "$config/gtk-$v/material-3.css" "$config/gtk-$v/material-3"
+        [[ ! -f $config/gtk-$v/gtk.css ]] || sed -i "/^@import 'material-3.*css';$/d" "$config/gtk-$v/gtk.css"
+        rm -rf "$config/gtk-$v"/material-3{,-buttons}.css "$config/gtk-$v/material-3"
     done
     [[ ! $packaged ]] || { echo "Settings reverted. Remove the files with your package manager."; exit; }
     for p in "${paths[@]}"; do rm -rf -- "${data:?}/$p"; done
@@ -135,19 +156,15 @@ if [[ $packaged && ! -d $data/plasma/look-and-feel/${pkg}dark.desktop ]]; then
 fi
 
 if [[ ! $packaged ]]; then
-# The style builds on Union's own Breeze CSS: find it instead of assuming /usr.
-breeze=
-IFS=: read -ra dirs <<<"${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
-for d in "${dirs[@]}" /usr/share; do
-    css=${d%/}/union/styles/breeze/contents/css/style.css
-    [[ -f $css ]] && { breeze=$css; break; }
-done
-[[ $breeze ]] || { echo "plasma-union is not installed; the application style needs it." >&2; exit 1; }
-
 python3 build.py "${palettes[@]}"
 # Finish everything in dist/ first: running apps reload a theme as soon as its files change.
-sed -i "s|/usr/share/union/styles/breeze/contents/css/style.css|$breeze|" \
-    dist/union/styles/material-3/contents/css/style.css
+if [[ $breeze ]]; then
+    sed -i "s|/usr/share/union/styles/breeze/contents/css/style.css|$breeze|" \
+        dist/union/styles/material-3/contents/css/style.css
+else
+    sed -i 's/^widgetStyle=Union$/widgetStyle=Breeze/' dist/plasma/look-and-feel/*/contents/defaults
+    echo "Plasma Union is not installed: applications get the colours, but keep Breeze's shapes."
+fi
 
 # Papirus is the recommended set, so reinstalling never switches away from it.
 [[ ${ICONS:-} ]] || ! has_icons Papirus || ICONS=Papirus
@@ -193,7 +210,7 @@ fi
 
 if want --apply; then
     # Global Themes cannot carry unionStyle, so set it here.
-    kwriteconfig6 --notify --file kdeglobals --group KDE --key unionStyle material-3
+    [[ ! $breeze ]] || kwriteconfig6 --notify --file kdeglobals --group KDE --key unionStyle material-3
     if [[ $mode == auto ]]; then
         set_kde() { kwriteconfig6 --notify --file kdeglobals --group KDE --key "$@"; }
         set_kde DefaultLightLookAndFeel "${pkg}light.desktop"
@@ -206,9 +223,11 @@ if want --apply; then
     else
         plasma-apply-lookandfeel -a "$pkg$mode.desktop"
     fi
-    echo "Applied. Restart running applications to pick up the new style."
-    if [[ $chosen ]]; then  # each palette has its own wallpaper; keep the moving one if that was in use
+    gtk_style material-3-buttons.css
+    echo "Applied. Restart running applications to pick up the new style; GTK ones may lack window buttons until then."
+    if [[ $wallpaper != keep && $chosen$wallpaper ]]; then  # keep the moving one if that was in use
         moving=; ! grep -qs 'wallpapers/Material3.*Animated' "$config/plasma-org.kde.plasma.desktop-appletsrc" || moving=Animated
+        case $wallpaper in still) moving= ;; animated) moving=Animated ;; esac
         plasma-apply-wallpaperimage "$data/wallpapers/$own$moving"
     else
         echo "Wallpaper: plasma-apply-wallpaperimage $data/wallpapers/$own"
@@ -216,15 +235,8 @@ if want --apply; then
 fi
 
 if want --gtk; then
-    for v in 3.0 4.0; do
-        mkdir -p "$config/gtk-$v"
-        cp gtk/material-3.css "$config/gtk-$v/"
-        css=$config/gtk-$v/gtk.css
-        touch "$css"
-        # @import only counts before other rules, so it goes first; the rest of the file is kept.
-        grep -qF "$import" "$css" || printf '%s\n%s' "$import" "$(cat "$css")" >"$css.new"
-        [[ -f $css.new ]] && mv "$css.new" "$css"
-    done
+    gtk_style material-3-buttons.css
+    gtk_style material-3.css
     echo "GTK style added. Restart GTK applications."
 fi
 

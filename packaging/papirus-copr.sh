@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Source script of two Copr projects, papirus-icon-theme (channel=stable) and papirus-icon-theme-git (channel=git):
 # writes the spec and the tarball of the newest Papirus to the current folder. A rebuild is all an update takes.
+# With --version it only prints that version; .github/workflows/papirus.yml uses this to start rebuilds.
 channel=stable
 set -euo pipefail
 name=papirus-icon-theme url=https://github.com/PapirusDevelopmentTeam/papirus-icon-theme
@@ -16,6 +17,7 @@ if [[ $channel == git ]]; then
     version+=^$(TZ=UTC git -C "$tmp" show -s --format=%cd --date=format-local:%Y%m%d)git${ref:0:7}
     rm -rf "$tmp"
 fi
+[[ ${1:-} != --version ]] || { echo "$version"; exit; }
 curl -sSfL --retry 3 -o "$name-$ref.tar.gz" "$url/archive/$ref.tar.gz"
 
 cat > "$name.spec" <<SPEC

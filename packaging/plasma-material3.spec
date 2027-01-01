@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 Name:           plasma-material3
-Version:        1.4.0
+Version:        1.5.0
 Release:        1%{?dist}
 Summary:        Material 3 theme for KDE Plasma 6
 # The cursors come from Chromium, the accent-coloured folders from Papirus.
@@ -22,7 +22,7 @@ BuildRequires:  union6
 Requires:       aurorae6
 Requires:       kf6-kconfig
 Requires:       plasma6-workspace
-Requires:       union6
+Recommends:     union6
 Recommends:     gtk3-metatheme-breeze6
 Recommends:     gtk4-metatheme-breeze6
 Recommends:     kde-gtk-config6
@@ -33,7 +33,7 @@ BuildRequires:  system-logos
 BuildRequires:  /usr/bin/ffmpeg
 Requires:       aurorae
 Requires:       kf6-kconfig
-Requires:       plasma-union
+Recommends:     plasma-union
 Requires:       plasma-workspace
 Recommends:     breeze-gtk-gtk3
 Recommends:     breeze-gtk-gtk4
@@ -121,12 +121,16 @@ export HOME="$PWD/home" QT_QPA_PLATFORM=offscreen
 mkdir -p "$HOME"
 XDG_DATA_HOME=%{buildroot}%{_datadir} ./install.sh all
 install -Dpm755 install.sh %{buildroot}%{_datadir}/%{name}/install.sh
-install -Dpm644 gtk/material-3.css %{buildroot}%{_datadir}/%{name}/gtk/material-3.css
+install -Dpm644 -t %{buildroot}%{_datadir}/%{name}/gtk gtk/*.css
 sed -i '1s|.*|#!/usr/bin/bash|' %{buildroot}%{_datadir}/%{name}/install.sh
 mkdir -p %{buildroot}%{_bindir}
 ln -s ../share/%{name}/install.sh %{buildroot}%{_bindir}/%{name}
-install -pm755 gui/%{name}-gui %{buildroot}%{_bindir}/%{name}-gui
+install -Dpm755 gui/%{name}-gui %{buildroot}%{_datadir}/%{name}-gui/%{name}-gui
+install -pm644 palettes.py %{buildroot}%{_datadir}/%{name}-gui/palettes.py
+install -Dpm644 -t %{buildroot}%{_datadir}/%{name}-gui/previews previews/desktop-*.png
+ln -s ../share/%{name}-gui/%{name}-gui %{buildroot}%{_bindir}/%{name}-gui
 install -Dpm644 gui/com.anifyuli.material3.desktop %{buildroot}%{_datadir}/applications/com.anifyuli.material3.desktop
+install -Dpm644 -t %{buildroot}%{_datadir}/icons/hicolor/scalable/apps gui/com.anifyuli.material3.svg
 install -Dpm644 completions/%{name}.bash %{buildroot}%{_datadir}/bash-completion/completions/%{name}
 install -Dpm644 completions/%{name}.fish %{buildroot}%{_datadir}/fish/vendor_completions.d/%{name}.fish
 install -Dpm644 completions/_%{name} %{buildroot}%{_datadir}/zsh/site-functions/_%{name}
@@ -160,7 +164,12 @@ grep -q '^Inherits=Papirus' %{buildroot}%{_datadir}/icons/Material3Light/index.t
 
 %files gui
 %{_bindir}/%{name}-gui
+%{_datadir}/%{name}-gui/
 %{_datadir}/applications/com.anifyuli.material3.desktop
+%dir %{_datadir}/icons/hicolor
+%dir %{_datadir}/icons/hicolor/scalable
+%dir %{_datadir}/icons/hicolor/scalable/apps
+%{_datadir}/icons/hicolor/scalable/apps/com.anifyuli.material3.svg
 
 %files completion
 %dir %{_datadir}/bash-completion
@@ -187,6 +196,13 @@ grep -q '^Inherits=Papirus' %{buildroot}%{_datadir}/icons/Material3Light/index.t
 %palette pipboy Material3Pipboy material3pipboy
 
 %changelog
+* Fri Jan 01 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.5.0-1
+- The window installs palettes, sets animated wallpapers and goes back to Breeze; also in Indonesian
+- Plasma Union is optional; without it applications keep the shapes of Breeze
+- Choose the wallpaper in the command too: still, animated or keep
+- No more light corners at the bottom of popups that touch the panel
+- Keep the window buttons of GTK 3 applications when only the theme is applied
+
 * Fri Jan 01 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.4.0-1
 - Add a window for choosing the palette, in plasma-material3-gui
 - Add completion for Bash, Fish and Zsh, in plasma-material3-completion

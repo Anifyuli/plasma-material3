@@ -312,7 +312,12 @@ def plasma_style():
 
     s = sheet("widgets/plasmoidheading")
     s.frame("header", 15, c("Text", .05), corners="tl tr")
-    s.frame("footer", 15, c("Text", .05), corners="bl br")
+    # Plasma rounds the lower corners of a popup or not, as it floats or touches the panel, but never tells the footer.
+    # So the footer has no colour of its own, just a line above it.
+    for row, h in (("top", 4), ("", 8), ("bottom", 4)):
+        for side, w in (("left", 4), ("", 8), ("right", 4)):
+            line = f'<rect width="{w}" height="1" {c("Text", .12)}/>' if row == "top" else ""
+            s.item("footer-" + (row + side or "center"), w, h, f'<rect width="{w}" height="{h}" {c("Text", 0)}/>' + line)
     s.hints("", 6)
     s.mark("hint-stretch-borders")
 

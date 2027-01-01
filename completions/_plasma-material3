@@ -9,5 +9,6 @@ if ((CURRENT == 2)); then
     _describe action actions
 elif [[ $words[2] != --(list|remove) ]]; then
     compadd -X mode auto dark light
+    compadd -X wallpaper still animated keep
     compadd -X palette -- ${(f)"$(plasma-material3 --list 2>/dev/null)"}
 fi

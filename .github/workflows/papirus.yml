@@ -1,0 +1,29 @@
+# Rebuilds the Papirus packages in Copr when there is something newer than the last build.
+# The secrets are the custom webhooks of the two projects, which can do nothing but start a build.
+name: Papirus
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - {project: papirus-icon-theme, channel: stable, secret: COPR_PAPIRUS}
+          - {project: papirus-icon-theme-git, channel: git, secret: COPR_PAPIRUS_GIT}
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          HOOK: ${{ secrets[matrix.secret] }}
+          PROJECT: ${{ matrix.project }}
+          CHANNEL: ${{ matrix.channel }}
+        run: |
+          new=$(sed "s/^channel=.*/channel=$CHANNEL/" packaging/papirus-copr.sh | bash -s -- --version)
+          built=$(curl -sSf "https://copr.fedorainfracloud.org/api_3/package?ownername=anifyuliansyah&projectname=$PROJECT&packagename=papirus-icon-theme&with_latest_succeeded_build=True" |
+              jq -r '.builds.latest_succeeded.source_package.version // "none"')
+          echo "newest: $new, built: $built"
+          [[ ${built%-*} == "$new" ]] || curl -sSf -o /dev/null -X POST "$HOOK"

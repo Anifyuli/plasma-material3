@@ -62,15 +62,44 @@ update, so they could not tell whose settings to change and would undo your late
 sudo dnf install plasma-material3 && plasma-material3 --full
 ```
 
-**With a window instead of commands:** install `plasma-material3-gui` and open **Material 3 Theme**. It shows a preview of
-each installed palette.
+**With a window instead of commands:** install `plasma-material3-gui` and open **Material 3 Theme**. Choose a palette, the
+mode and the wallpaper there; a palette that is not installed yet is installed for you. **Back to Breeze** undoes it all.
+
+![The Material 3 Theme window](previews/gui.png)
 
 **Completion** for Bash, Fish and Zsh is installed with the theme.
 
 If you installed the theme from source before, run `./install.sh --remove` first: copies in your home
 folder take precedence over the package.
 
-**From source:**
+### Standalone, without a package
+
+This installs into your home folder (`~/.local/share`), only for your user and without root.
+It is made for Plasma 6.8 with Plasma Union. Without Union, as on Debian and Ubuntu, applications get the colours but keep
+the shapes of Breeze. The theme installs on Debian 13, but nobody has checked how it looks on its Plasma 6.3.
+
+1. Install what it needs. PyQt6 and `ffmpeg` draw the wallpapers of palettes other than Baseline.
+
+   ```sh
+   # Fedora
+   sudo dnf install git plasma-union aurorae python3-pyqt6 /usr/bin/ffmpeg papirus-icon-theme
+   # openSUSE Tumbleweed
+   sudo zypper install git union6 aurorae6 python3-PyQt6 ffmpeg-8 papirus-icon-theme
+   # Debian 13
+   sudo apt install git python3-pyqt6 python3-pyqt6.qtsvg ffmpeg papirus-icon-theme
+   ```
+
+2. Get the theme and apply it. It asks for the palette.
+
+   ```sh
+   git clone --depth 1 https://github.com/Anifyuli/plasma-material3.git
+   cd plasma-material3
+   ./install.sh --apply
+   ```
+
+Keep the folder: you need it to update (`git pull`, then `./install.sh`), to change the palette and to uninstall.
+
+All commands:
 
 ```sh
 ./install.sh                        # install only
@@ -86,10 +115,9 @@ gui/plasma-material3-gui            # the same choices in a window; needs PyQt6
 ```
 
 Without a palette name, `--apply` and `--full` show a list to choose from, and the other commands use the palette that is
-active now. A newly chosen palette brings its own wallpaper.
+active now. A newly chosen palette brings its own wallpaper; add `still`, `animated` or `keep` to decide that yourself.
 
-Requires `plasma-union`, `aurorae` and Python 3. Palettes other than Baseline also need PyQt6 and `ffmpeg`
-to draw their wallpapers; the packages come with these ready. Made for and tested on Plasma 6.8.
+Made for and tested on Plasma 6.8.
 
 ## The panel
 
@@ -123,6 +151,8 @@ Blur effect the panel is still see-through, but not blurred.
   cycle stops the animation.
 - **Cursors** are ChromeOS's own, from Chromium. When installing from source, X11 applications need PyQt6 with
   QtSvg; without it they show Breeze cursors.
+- **Window buttons of GTK applications** are styled by `--apply` too. Applications that were open at that time may show
+  none until you restart them.
 - **GTK:** `--gtk` needs `kde-gtk-config` and `breeze-gtk`, with Breeze as the GTK theme. Colours follow the Plasma
   colour scheme; restart running applications after the mode changes. Flatpak applications need permission:
   `flatpak override --user --filesystem=xdg-config/gtk-3.0:ro --filesystem=xdg-config/gtk-4.0:ro`
@@ -138,8 +168,9 @@ Blur effect the panel is still see-through, but not blurred.
 | Panel layout | `layout-templates/` |
 | Wallpapers | `wallpaper/render.py` |
 | Cursors | `cursors.py`, from the shapes in `chromium-cursors/` |
-| GTK 3, GTK 4, libadwaita | `gtk/material-3.css`; window button icons in `gtk/material-3/` |
+| GTK 3, GTK 4, libadwaita | `gtk/`; window button icons in `gtk/material-3/` |
 | Window and shell completion | `gui/`, `completions/` |
+| Checks, run on every push | `tests/check.py` |
 | Fedora and openSUSE packages | `packaging/plasma-material3.spec` |
 
 **To add a palette**, add a row to `PALETTES` in `palettes.py`, its name to the list at the top of `install.sh` and a

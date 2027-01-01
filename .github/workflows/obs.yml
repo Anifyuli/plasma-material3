@@ -1,0 +1,16 @@
+# Has the openSUSE Build Service fetch and build a new release; see packaging/obs/_service.
+# The secret is an OBS token that can only run the services of this one package.
+name: openSUSE packages
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          TOKEN: ${{ secrets.OBS_TOKEN }}
+        run: |
+          curl -sSf -X POST -H "Authorization: Token $TOKEN" https://api.opensuse.org/trigger/runservice
