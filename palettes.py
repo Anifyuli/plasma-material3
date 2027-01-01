@@ -77,13 +77,16 @@ def label(name, mode=""):
     return " ".join(["Material 3"] + [PALETTES[name][0]] + [mode] * bool(mode))
 
 
+CURRENT = .45  # how much accent marks the current item in Plasma
+
+
 def primary(accent, fg):
     return mix(accent, fg, .25)  # as in material.css
 
 
 def colours(name, mode):
     c = dict(zip(KEYS, PALETTES[name][1 if mode == "Dark" else 2].split(), strict=True))
-    # Only as far as needed: text darker (or lighter) for the tonal boxes, then the accent for its labels.
+    # Only as far as needed: text darker (or lighter) for the tonal boxes and the current item, then the accent for its labels.
     far = "ffffff" if mode == "Dark" else "000000"
     fg, accent = c["fg"], c["accent"]
     for t in range(21):
@@ -92,7 +95,8 @@ def colours(name, mode):
             c["accent"] = mix(accent, c["fg"], u / 20)
             p = primary(c["accent"], c["fg"])
             if min(contrast(p, c["bg"]), contrast(p, c["view"])) >= 4.5:
-                ok = contrast(c["fg"], mix(c["bg"], p, .28)) >= 4.5
+                ok = min(contrast(c["fg"], mix(c["bg"], p, .28)),
+                         contrast(c["fg"], mix(c["bg"], c["accent"], CURRENT))) >= 4.5
                 break
         if ok:
             return c

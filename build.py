@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 import cursors
-from palettes import PALETTES, contrast, label, mix, primary, rgb, scheme, suffix
+from palettes import CURRENT, PALETTES, contrast, label, mix, primary, rgb, scheme, suffix
 
 ROOT = Path(__file__).parent
 DIST = ROOT / "dist"
@@ -37,7 +37,8 @@ def roles(source):
     main = primary(get("Colors:Window", "DecorationFocus"), on)
     return dict(
         surface=surface, on=on, primary=main, on_primary=get("Colors:View", "BackgroundNormal"),
-        primary_box=mix(surface, main, .28), error=get("Colors:View", "ForegroundNegative"),
+        primary_box=mix(surface, main, .28), current=mix(surface, get("Colors:View", "DecorationFocus"), CURRENT),
+        error=get("Colors:View", "ForegroundNegative"),
         title=surface, title_off=surface,  # one surface with the header below; inactive only mutes the text
         on_title=get("WM", "activeForeground"), on_title_off=get("WM", "inactiveForeground"),
         outline=mix(surface, on, .45))
@@ -286,9 +287,8 @@ def plasma_style():
     s.mark("hint-focus-over-base")
 
     s = sheet("widgets/viewitem")
-    # Plasma marks the current item of a menu with "hover", at 60% while the pointer is elsewhere. Any stronger than .28
-    # and text on it gets hard to read in some palettes.
-    for state, a in (("normal", 0), ("hover", .28), ("selected", .36), ("selected+hover", .44)):
+    # Plasma marks the current item of a menu with "hover", at 60% while the pointer is elsewhere.
+    for state, a in (("normal", 0), ("hover", CURRENT), ("selected", CURRENT), ("selected+hover", .55)):
         s.frame(state, 12, c("ViewFocus", a), 6)
 
     s = sheet("widgets/listitem")
@@ -312,7 +312,7 @@ def plasma_style():
 
     s = sheet("widgets/tabbar")
     for side in ("north", "south", "east", "west"):
-        s.frame(side + "-active-tab", 10, c("ViewFocus", .28), 6, gap=4)  # the tray's reaches 4px over its neighbours
+        s.frame(side + "-active-tab", 10, c("ViewFocus", CURRENT), 6, gap=4)  # the tray's reaches 4px over its neighbours
 
     s = sheet("widgets/plasmoidheading")
     s.frame("header", 15, c("Text", .05), corners="tl tr")
@@ -697,7 +697,7 @@ Theme={pkg}
 
 def check(name, mode, p):
     """WCAG AA for text pairs; fails the build when a palette edit breaks readability."""
-    for fg, bg in (("on", "surface"), ("on", "primary_box"), ("on_primary", "primary"), ("primary", "surface"),
+    for fg, bg in (("on", "surface"), ("on", "primary_box"), ("on", "current"), ("on_primary", "primary"), ("primary", "surface"),
                    ("on_title", "title")):
         ratio = contrast(p[fg], p[bg])
         assert ratio >= 4.5, f"{name} {mode}: {fg} on {bg} is only {ratio:.2f}:1"
