@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Draw the wallpaper package (needs PyQt6). Only rerun after changing colours or shapes.
+"""Draw a palette's wallpaper package (needs PyQt6).
 
-Usage: wallpaper/render.py        the still package, Material3
-       wallpaper/render.py gif    the moving one, Material3Animated (needs ffmpeg)
+Usage: wallpaper/render.py PALETTE OUT_DIR        the still package
+       wallpaper/render.py PALETTE OUT_DIR gif    the moving one, ...Animated (needs ffmpeg)
+build.py runs it for every palette but Gruvbox, whose packages are kept here: for that one, rerun it by hand
+with OUT_DIR wallpaper after changing colours or shapes.
 """
 import json
 import math
@@ -16,19 +18,15 @@ os.environ["QT_QPA_PLATFORM"] = "offscreen"
 from PyQt6.QtCore import QPointF, QRectF, Qt  # noqa: E402
 from PyQt6.QtGui import QColor, QGuiApplication, QImage, QPainter, QPainterPath, QPolygonF, QTransform  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).parent.parent))
+from palettes import art, label, suffix  # noqa: E402
+
 app = QGuiApplication([])
-moving = sys.argv[1:2] == ["gif"]
-pkg = Path(__file__).parent / ("Material3Animated" if moving else "Material3")
+palette, moving = sys.argv[1], sys.argv[3:] == ["gif"]
+pkg = Path(sys.argv[2]) / f"Material3{suffix(palette)}{'Animated' if moving else ''}"
 
 # Flat shapes, no shadows or gradients. Where two shapes overlap, the overlap gets its own colour,
-# named upper_lower.
-ART = {
-    "Dark": dict(sky="282828", blob="3f4a3a", moon="7c6f64", pill="3d6b66", pill_moon="24403f",
-                 low="2f5350", hill="1d2021", hill_low="18302f", sun="d65d0e", sun_blob="a8531d", dot="d79921"),
-    "Light": dict(sky="f2e5bc", blob="d5cf8f", moon="fbf1c7", pill="7daea3", pill_moon="427b76",
-                  low="a5c5ae", hill="3c5a50", hill_low="2c443d", sun="e78a4e", sun_blob="d8703a", dot="d8a657"),
-}
-
+# named upper_lower. The colours are in palettes.py.
 
 def circle(x, y, r):
     path = QPainterPath()
@@ -98,10 +96,10 @@ for mode, folder in (("Light", "images"), ("Dark", "images_dark")):
     out = pkg / "contents" / folder
     out.mkdir(parents=True, exist_ok=True)
     if moving:
-        gif(ART[mode], out / "1920x1080.gif")
+        gif(art(palette, mode), out / "1920x1080.gif")
         continue
     for w, h in ((1920, 1080), (3840, 2160)):
-        draw(ART[mode], w, h).save(str(out / f"{w}x{h}.png"))
+        draw(art(palette, mode), w, h).save(str(out / f"{w}x{h}.png"))
 (pkg / "metadata.json").write_text(json.dumps({"KPlugin": {
-    "Id": pkg.name, "Name": "Material 3 (animated)" if moving else "Material 3", "License": "GPL-3.0-or-later",
+    "Id": pkg.name, "Name": label(palette) + " (animated)" * moving, "License": "GPL-3.0-or-later",
     "Authors": [{"Name": "anifyuli"}]}}, indent=4) + "\n")

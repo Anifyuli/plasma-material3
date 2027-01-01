@@ -2,65 +2,48 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Generate every palette-derived part of Material 3 into dist/.
 
-Usage: ./build.py            (stdlib only; the Union style in union/ is hand-written)
+Usage: ./build.py [PALETTE...|all]     (default: gruvbox; names in palettes.py. Union's style is hand-written.)
+Only the wallpapers of the other palettes need more than the standard library: PyQt6 and ffmpeg.
 """
 import configparser
 import json
 import re
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import cursors
+from palettes import PALETTES, contrast, label, mix, primary, rgb, scheme, suffix
 
 ROOT = Path(__file__).parent
 DIST = ROOT / "dist"
 ID = "Material3"
 
-# The palette: any pair of KDE colour schemes in color-schemes/. Everything else derives from it.
-SCHEMES = {
-    "Dark": dict(source="PlasmaGroovbxDark", icons="PlasmaGroovbx"),  # icons: inherited unless ICONS is set
-    "Light": dict(source="PlasmaGroovbxLight", icons="PlasmaGroovbxLight"),
-}
-
-
-def mix(a, b, t):
-    return "".join(f"{round(int(a[i:i + 2], 16) * (1 - t) + int(b[i:i + 2], 16) * t):02x}" for i in (0, 2, 4))
+ICONS = {"Dark": "PlasmaGroovbx", "Light": "PlasmaGroovbxLight"}  # inherited unless ICONS is set in install.sh
 
 
 def roles(source):
-    """Material colour roles from a .colors file; `primary` uses the same mix as material.css."""
+    """Material colour roles from the text of a .colors file."""
     ini = configparser.RawConfigParser(strict=False)
     ini.optionxform = str
-    ini.read(ROOT / f"color-schemes/{source}.colors")
+    ini.read_string(source)
 
     def get(group, key):
         return "".join(f"{int(v):02x}" for v in ini[group][key].split(","))
 
     surface, on = get("Colors:Window", "BackgroundNormal"), get("Colors:Window", "ForegroundNormal")
-    primary = mix(get("Colors:Window", "DecorationFocus"), on, .25)
+    main = primary(get("Colors:Window", "DecorationFocus"), on)
     return dict(
-        surface=surface, on=on, primary=primary, on_primary=get("Colors:View", "BackgroundNormal"),
-        primary_box=mix(surface, primary, .28), error=get("Colors:View", "ForegroundNegative"),
+        surface=surface, on=on, primary=main, on_primary=get("Colors:View", "BackgroundNormal"),
+        primary_box=mix(surface, main, .28), error=get("Colors:View", "ForegroundNegative"),
         title=surface, title_off=surface,  # one surface with the header below; inactive only mutes the text
         on_title=get("WM", "activeForeground"), on_title_off=get("WM", "inactiveForeground"),
         outline=mix(surface, on, .45))
 
 
-def rgb(h):
-    return ",".join(str(int(h[i:i + 2], 16)) for i in (0, 2, 4))
-
-
 def hexa(rgb_text):
     return "".join(f"{int(v):02x}" for v in rgb_text.split(",")[:3])
-
-
-def contrast(a, b):
-    def lum(h):
-        c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
-        c = [x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4 for x in c]
-        return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]
-    hi, lo = sorted((lum(a), lum(b)), reverse=True)
-    return (hi + .05) / (lo + .05)
 
 
 def readable(colour, text, bg):
@@ -75,10 +58,10 @@ def write(path, text):
 
 
 # ---------------------------------------------------------------- colour scheme
-def color_scheme(mode, source, on, surface):
-    """The palette file itself under this theme's own id, so it never clashes with the original."""
-    text = (ROOT / f"color-schemes/{source}.colors").read_text()
-    text = re.sub(r"(?m)^ColorScheme=.*$", f"ColorScheme={ID}{mode}", text)
+def color_scheme(name, mode, text, on, surface):
+    """The palette under this theme's own id, so it never clashes with the original."""
+    source = f"{name} {mode}"
+    text = re.sub(r"(?m)^ColorScheme=.*$", f"ColorScheme={ID}{suffix(name)}{mode}", text)
     text = re.sub(r"(?m)^Name\[.*\n", "", text)
     # Selections are pale tonal boxes here, so their text is the normal text colour. Kirigami takes it
     # from the scheme and ignores the style's own colour.
@@ -103,14 +86,14 @@ def color_scheme(mode, source, on, surface):
     text = re.sub(r"(?ms)^\[Colors:.*?(?=^\[|\Z)", legible, text)
     text, n = re.subn(r"(?m)^((?:in)?activeBackground=).*$", rf"\g<1>{rgb(surface)}", text)
     assert n == 2, f"{source}: expected two title bar colours"
-    return re.sub(r"(?m)^Name=.*$", f"Name=Material 3 {mode}", text)
+    return re.sub(r"(?m)^Name=.*$", f"Name={label(name, mode)}", text)
 
 
-def konsole_scheme(mode, source):
+def konsole_scheme(palette, mode, source):
     """Terminal colours from the same palette, each pulled towards the text colour until readable."""
     ini = configparser.RawConfigParser(strict=False)
     ini.optionxform = str
-    ini.read(ROOT / f"color-schemes/{source}.colors")
+    ini.read_string(source)
     view = {k: "".join(f"{int(v):02x}" for v in val.split(",")) for k, val in ini["Colors:View"].items()}
     bg, fg = view["BackgroundNormal"], view["ForegroundNormal"]
     red, green, yellow, magenta, blue = (view["Foreground" + n] for n in (
@@ -125,7 +108,7 @@ def konsole_scheme(mode, source):
         bright = mix(bg, fg, .6) if name == "Color0" else mix(colour, fg, .25) if name[-1].isdigit() else colour
         out += [f"[{name}]\nColor={rgb(colour)}\n", f"[{name}Faint]\nColor={rgb(mix(colour, bg, .25))}\n",
                 f"[{name}Intense]\nColor={rgb(bright)}\n"]
-    return "\n".join(out) + f"\n[General]\nDescription=Material 3 {mode}\nOpacity=1\n"
+    return "\n".join(out) + f"\n[General]\nDescription={label(palette, mode)}\nOpacity=1\n"
 
 
 # ---------------------------------------------------------------- SVG primitives
@@ -431,8 +414,8 @@ GLYPHS = {
 }
 
 
-def decoration(mode, p):
-    name = ID + mode
+def decoration(palette, mode, p):
+    name = ID + suffix(palette) + mode
     base = f"aurorae/themes/{name}/"
     size, r, title = 32, 12, 40  # shadow padding, corner radius, title bar height
     # Aurorae cannot make KWin clip the client, so the frame must be wide enough for the client's
@@ -498,7 +481,7 @@ PaddingTop={size}
 PaddingBottom={size}
 """)
     write(base + "metadata.desktop",
-          f"[Desktop Entry]\nName=Material 3 {mode}\nX-KDE-PluginInfo-Name={name}\n"
+          f"[Desktop Entry]\nName={label(palette, mode)}\nX-KDE-PluginInfo-Name={name}\n"
           "X-KDE-PluginInfo-Version=1.0\nX-KDE-PluginInfo-License=GPL-3.0-or-later\n")
 
 
@@ -596,20 +579,8 @@ Rectangle {
 """
 
 
-# ChromeOS-like shelf: launcher at the left, apps centred, status area at the right.
-LAYOUT = """var panel = new Panel
-panel.location = "bottom"
-panel.height = 2 * Math.ceil(gridUnit * 2.9 / 2)
-panel.floating = false
-
-var launcher = panel.addWidget("org.kde.plasma.kickoff")
-launcher.currentConfigGroup = ["General"]
-launcher.writeConfig("icon", "start-here-kde-plasma")  // install.sh puts the distro's logo here
-panel.addWidget("org.kde.plasma.panelspacer")
-panel.addWidget("org.kde.plasma.icontasks")
-panel.addWidget("org.kde.plasma.panelspacer")
-panel.addWidget("org.kde.plasma.systemtray")
-panel.addWidget("org.kde.plasma.digitalclock")
+# The panel is a layout template of its own, so "Add Panel" offers it too.
+LAYOUT = """loadTemplate("com.anifyuli.material3.shelf")
 
 var all = desktopsForActivity(currentActivity())
 for (var i = 0; i < all.length; i++) {
@@ -618,19 +589,20 @@ for (var i = 0; i < all.length; i++) {
 """
 
 
-def look_and_feel(mode, p):
-    pkg = f"com.anifyuli.material3{mode.lower()}.desktop"
+def look_and_feel(name, mode, p):
+    own = ID + suffix(name)
+    pkg = f"com.anifyuli.{own.lower()}{mode.lower()}.desktop"
     base = f"plasma/look-and-feel/{pkg}/"
     write(base + "metadata.json", json.dumps({
         "KPackageStructure": "Plasma/LookAndFeel",
-        "KPlugin": {"Id": pkg, "Name": f"Material 3 {mode}", "License": "GPL-3.0-or-later",
-                    "Version": "1.0", "Description": "Material 3 design, in Gruvbox colours by default"},
+        "KPlugin": {"Id": pkg, "Name": label(name, mode), "License": "GPL-3.0-or-later",
+                    "Version": "1.0", "Description": f"Material 3 design in {PALETTES[name][0]} colours"},
         "X-Plasma-APIVersion": "2"}, indent=4) + "\n")
     write(base + "contents/defaults", f"""[kdeglobals][KDE]
 widgetStyle=Union
 
 [kdeglobals][General]
-ColorScheme={ID}{mode}
+ColorScheme={own}{mode}
 
 [kdeglobals][Icons]
 Theme={ID}{mode}
@@ -639,46 +611,65 @@ Theme={ID}{mode}
 name={ID}
 
 [kcminputrc][Mouse]
-cursorTheme={ID}Cursors
+cursorTheme={own}Cursors
 
 [Wallpaper]
-Image=Material3
+Image={own}
 
 [kwinrc][org.kde.kdecoration2]
 library=org.kde.kwin.aurorae
-theme=__aurorae__svg__{ID}{mode}
+theme=__aurorae__svg__{own}{mode}
 
 [ksplashrc][KSplash]
 Theme={pkg}
 """)
     write(base + "contents/splash/Splash.qml", SPLASH % p)
     write(base + "contents/layouts/org.kde.plasma.desktop-layout.js", LAYOUT)
-    preview = ROOT / f"previews/desktop-{mode.lower()}.png"
+    preview = ROOT / f"previews/desktop-{name}-{mode.lower()}.png"
     if preview.exists():
         (DIST / base / "contents/previews").mkdir(parents=True, exist_ok=True)
         shutil.copy(preview, DIST / base / "contents/previews/preview.png")
 
 
-def check(mode, p):
+def check(name, mode, p):
     """WCAG AA for text pairs; fails the build when a palette edit breaks readability."""
     for fg, bg in (("on", "surface"), ("on", "primary_box"), ("on_primary", "primary"), ("primary", "surface"),
                    ("on_title", "title")):
         ratio = contrast(p[fg], p[bg])
-        assert ratio >= 4.5, f"{mode}: {fg} on {bg} is only {ratio:.2f}:1"
+        assert ratio >= 4.5, f"{name} {mode}: {fg} on {bg} is only {ratio:.2f}:1"
+
+
+def wallpapers(name):
+    if name == "gruvbox":  # drawn once and kept in the repository
+        shutil.copytree(ROOT / "wallpaper", DIST / "wallpapers", ignore=shutil.ignore_patterns("*.py", "__pycache__"),
+                        dirs_exist_ok=True)
+        return
+    for kind in ([], ["gif"]):
+        subprocess.run([sys.executable, ROOT / "wallpaper/render.py", name, DIST / "wallpapers", *kind], check=True)
 
 
 if __name__ == "__main__":
+    names = sys.argv[1:] or ["gruvbox"]
+    names = list(PALETTES) if names == ["all"] else names
+    assert set(names) <= set(PALETTES), f"palettes: {', '.join(PALETTES)}"
     shutil.rmtree(DIST, ignore_errors=True)
-    for mode, scheme in SCHEMES.items():
-        p = scheme | roles(scheme["source"])
-        check(mode, p)
-        write(f"color-schemes/{ID}{mode}.colors", color_scheme(mode, p["source"], p["on"], p["surface"]))
-        write(f"konsole/{ID}{mode}.colorscheme", konsole_scheme(mode, p["source"]))
-        decoration(mode, p)
-        icon_theme(mode, p["icons"])
-        look_and_feel(mode, p)
+    for name in names:
+        for mode in ("Dark", "Light"):
+            source = scheme(name, mode)
+            p = roles(source)
+            check(name, mode, p)
+            own = ID + suffix(name)
+            write(f"color-schemes/{own}{mode}.colors", color_scheme(name, mode, source, p["on"], p["surface"]))
+            write(f"konsole/{own}{mode}.colorscheme", konsole_scheme(name, mode, source))
+            decoration(name, mode, p)
+            look_and_feel(name, mode, p)
+        # the light primary shows on both modes
+        cursors.build(DIST / f"icons/{own}Cursors", "#" + p["primary"], label(name))
+        wallpapers(name)
+    # The rest follows the active colour scheme, so all palettes share it.
+    for mode, parent in ICONS.items():
+        icon_theme(mode, parent)
     plasma_style()
-    cursors.build(DIST / f"icons/{ID}Cursors", "#" + p["primary"])  # the light primary shows on both modes
     shutil.copytree(ROOT / "union", DIST / "union/styles")
-    shutil.copytree(ROOT / "wallpaper", DIST / "wallpapers", ignore=shutil.ignore_patterns("*.py"))
+    shutil.copytree(ROOT / "layout-templates", DIST / "plasma/layout-templates")
     print("built", sum(f.is_file() for f in DIST.rglob("*")), "files in", DIST)

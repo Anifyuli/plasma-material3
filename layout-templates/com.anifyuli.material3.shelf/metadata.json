@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/LayoutTemplate",
+    "KPlugin": {
+        "Authors": [{"Name": "anifyuli"}],
+        "Description": "ChromeOS-like panel: launcher at the left, apps centred, status area at the right",
+        "Description[id]": "Panel ala ChromeOS: peluncur di kiri, aplikasi di tengah, area status di kanan",
+        "EnabledByDefault": true,
+        "Id": "com.anifyuli.material3.shelf",
+        "License": "GPL-3.0-or-later",
+        "Name": "Material 3 Shelf"
+    },
+    "X-Plasma-ContainmentCategories": ["panel"],
+    "X-Plasma-Shell": "plasmashell"
+}

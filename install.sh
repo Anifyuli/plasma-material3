@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Usage: ./install.sh [--apply auto|dark|light | --gtk | --lockscreen | --login | --remove]
+# Usage: ./install.sh [--apply | --gtk | --lockscreen | --login | --remove] [auto|dark|light] [PALETTE|all]
 #   --apply       install, then switch to the theme (auto, the default: light by day, dark by night)
 #   --gtk         install, then style GTK 3, GTK 4 and libadwaita apps too
 #   --lockscreen  install, then use the wallpaper on the lock screen
 #   --login       install, then use the wallpaper in Plasma Login Manager (asks for sudo)
+#   PALETTE       gruvbox baseline catppuccin nord tokyonight kanagawa rosepine onedark synthwave dracula ristretto
+#                 (default: the one in use, otherwise gruvbox)
 # Installed from a package this is the command plasma-material3, which skips the install step.
 # ICONS=Papirus ./install.sh ... uses another installed icon theme (default: Papirus if installed, then PlasmaGroovbx, then Breeze).
 set -euo pipefail
@@ -14,20 +16,47 @@ data=${XDG_DATA_HOME:-$HOME/.local/share}
 [[ ! $packaged ]] || data=$(realpath ..)
 config=${XDG_CONFIG_HOME:-$HOME/.config}
 import="@import 'material-3.css';"
-cursor_link=$HOME/.icons/Material3Cursors
 image=(--group Greeter --group Wallpaper --group org.kde.image --group General --key)
 
+[[ ${1:-} == --* ]] || set -- "" "$@"  # a palette alone: just install it
+all=($(sed -n 's/^#   PALETTE *//p' "$0"))
+mode=auto palette= palettes=()
+for arg in "${@:2}"; do
+    case " auto dark light all ${all[*]} " in
+    *" $arg "*) [[ $arg == auto || $arg == dark || $arg == light ]] && mode=$arg || palette=$arg ;;
+    *) set -- --help ;;
+    esac
+done
+# Gruvbox came first and keeps the plain ids.
+id() { [[ $1 == gruvbox ]] && echo Material3 || echo "Material3${1^}"; }
+if [[ ! $palette ]]; then
+    chosen= palette=gruvbox
+    used=$(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null || true)
+    for p in "${all[@]}"; do [[ $used != "$(id "$p")"@(Dark|Light) ]] || palette=$p; done
+else
+    chosen=1
+fi
+[[ $palette == all ]] && { palettes=("${all[@]}"); palette=gruvbox; } || palettes=("$palette")
+[[ ${1:-} != --remove ]] || palettes=("${all[@]}")
+own=$(id "$palette") pkg=com.anifyuli.$(id "$palette" | tr '[:upper:]' '[:lower:]')
+
 paths=(
-    color-schemes/Material3{Dark,Light}.colors
-    konsole/Material3{Dark,Light}.colorscheme
     plasma/desktoptheme/Material3
-    plasma/look-and-feel/com.anifyuli.material3{dark,light}.desktop
-    aurorae/themes/Material3{Dark,Light}
-    icons/Material3{Dark,Light,Cursors}
+    plasma/layout-templates/com.anifyuli.material3.shelf
+    icons/Material3{Dark,Light}
     union/styles/material-3
-    wallpapers/Material3{,Animated}
 )
-usage() { sed -n 3,9p "$0"; exit 2; }
+for p in "${palettes[@]}"; do
+    i=$(id "$p")
+    paths+=(
+        {color-schemes/"$i"{Dark,Light}.colors,konsole/"$i"{Dark,Light}.colorscheme}
+        plasma/look-and-feel/com.anifyuli."${i,,}"{dark,light}.desktop
+        aurorae/themes/"$i"{Dark,Light}
+        icons/"$i"Cursors
+        wallpapers/"$i"{,Animated}
+    )
+done
+usage() { sed -n 3,11p "$0"; exit 2; }
 has_icons() {
     local d
     for d in "$data" "$HOME/.local/share" /usr/local/share /usr/share; do
@@ -49,7 +78,7 @@ launcher_icon() {
     echo start-here-kde-plasma
 }
 
-[[ ! $packaged || $# -gt 0 ]] || usage
+[[ ! $packaged || $1 ]] || usage
 case "${1:-}" in
 "" | --apply | --gtk | --lockscreen | --login) ;;
 --remove)
@@ -67,17 +96,22 @@ case "${1:-}" in
     done
     [[ ! $packaged ]] || { echo "Settings reverted. Remove the files with your package manager."; exit; }
     for p in "${paths[@]}"; do rm -rf -- "${data:?}/$p"; done
-    if [[ $data == "$HOME/.local/share" && -L $cursor_link ]]; then
-        rm -- "$cursor_link"
-        rmdir --ignore-fail-on-non-empty "$HOME/.icons"
+    if [[ $data == "$HOME/.local/share" ]]; then
+        for p in "${all[@]}"; do
+            link=$HOME/.icons/$(id "$p")Cursors
+            [[ ! -L $link ]] || rm -- "$link"
+        done
+        [[ ! -d $HOME/.icons ]] || rmdir --ignore-fail-on-non-empty "$HOME/.icons"
     fi
     echo "Removed. Lock screen and login wallpapers, if you set them, stay until you pick others."
     exit ;;
 *) usage ;;
 esac
 
-mode=${2:-auto}
-[[ $mode == auto || $mode == dark || $mode == light ]] || usage
+if [[ $packaged && ! -d $data/plasma/look-and-feel/${pkg}dark.desktop ]]; then
+    echo "The $palette palette is not installed; its package is plasma-material3-$palette." >&2
+    exit 1
+fi
 
 if [[ ! $packaged ]]; then
 # The style builds on Union's own Breeze CSS: find it instead of assuming /usr.
@@ -89,7 +123,7 @@ for d in "${dirs[@]}" /usr/share; do
 done
 [[ $breeze ]] || { echo "plasma-union is not installed; the application style needs it." >&2; exit 1; }
 
-python3 build.py
+python3 build.py "${palettes[@]}"
 # Finish everything in dist/ first: running apps reload a theme as soon as its files change.
 sed -i "s|/usr/share/union/styles/breeze/contents/css/style.css|$breeze|" \
     dist/union/styles/material-3/contents/css/style.css
@@ -97,7 +131,6 @@ sed -i "s|/usr/share/union/styles/breeze/contents/css/style.css|$breeze|" \
 # Papirus is the recommended set, so reinstalling never switches away from it.
 [[ ${ICONS:-} ]] || ! has_icons Papirus || ICONS=Papirus
 for m in dark light; do
-    layout=dist/plasma/look-and-feel/com.anifyuli.material3$m.desktop/contents/layouts/org.kde.plasma.desktop-layout.js
     theme=dist/icons/Material3${m^}/index.theme   # inherits the real icon theme
     default=$(sed -n 's/^Inherits=\([^,]*\),.*/\1/p' "$theme")
     icons=${ICONS:-$default}
@@ -109,10 +142,10 @@ for m in dark light; do
     fi
     sed -i "s/^Inherits=$default,/Inherits=$icons,/" "$theme"
     if [[ $icons == Papirus* ]] && has_icons "$icons"; then
-        python3 tools/accent-folders.py "$icon_dir" "${theme%/*}" "dist/color-schemes/Material3${m^}.colors"
+        python3 tools/accent-folders.py "$icon_dir" "${theme%/*}" "dist/color-schemes/$own${m^}.colors"
     fi
     sed -i "s/start-here-kde-plasma/$(launcher_icon "$icons")/" \
-        "$layout"
+        dist/plasma/layout-templates/com.anifyuli.material3.shelf/contents/layout.js
 done
 for p in "${paths[@]}"; do
     new=$data/$p.new old=$data/$p.old
@@ -127,7 +160,10 @@ done
 # Plasma 6.8 uses cursors from ~/.local/share/icons but only lists those in ~/.icons.
 if [[ $data == "$HOME/.local/share" ]]; then
     mkdir -p "$HOME/.icons"
-    [[ -e $cursor_link && ! -L $cursor_link ]] || ln -sfn "$data/icons/Material3Cursors" "$cursor_link"
+    for p in "${palettes[@]}"; do
+        link=$HOME/.icons/$(id "$p")Cursors
+        [[ -e $link && ! -L $link ]] || ln -sfn "$data/icons/${link##*/}" "$link"
+    done
 fi
 # Ask running KDE apps to load their icons again.
 dbus-send --session --type=signal /KIconLoader org.kde.KIconLoader.iconChanged int32:0 2>/dev/null || true
@@ -139,18 +175,23 @@ if [[ ${1:-} == --apply ]]; then
     kwriteconfig6 --notify --file kdeglobals --group KDE --key unionStyle material-3
     if [[ $mode == auto ]]; then
         set_kde() { kwriteconfig6 --notify --file kdeglobals --group KDE --key "$@"; }
-        set_kde DefaultLightLookAndFeel com.anifyuli.material3light.desktop
-        set_kde DefaultDarkLookAndFeel com.anifyuli.material3dark.desktop
-        plasma-apply-lookandfeel --keep-auto -a com.anifyuli.material3light.desktop
+        set_kde DefaultLightLookAndFeel "${pkg}light.desktop"
+        set_kde DefaultDarkLookAndFeel "${pkg}dark.desktop"
+        plasma-apply-lookandfeel --keep-auto -a "${pkg}light.desktop"
         # Plasma's own switcher picks the mode for the time of day when it is turned on.
         set_kde AutomaticLookAndFeel --type bool false
         sleep 1
         set_kde AutomaticLookAndFeel --type bool true
     else
-        plasma-apply-lookandfeel -a "com.anifyuli.material3$mode.desktop"
+        plasma-apply-lookandfeel -a "$pkg$mode.desktop"
     fi
     echo "Applied. Restart running applications to pick up the new style."
-    echo "Wallpaper: plasma-apply-wallpaperimage $data/wallpapers/Material3"
+    if [[ $chosen ]]; then  # each palette has its own wallpaper; keep the moving one if that was in use
+        moving=; ! grep -qs 'wallpapers/Material3.*Animated' "$config/plasma-org.kde.plasma.desktop-appletsrc" || moving=Animated
+        plasma-apply-wallpaperimage "$data/wallpapers/$own$moving"
+    else
+        echo "Wallpaper: plasma-apply-wallpaperimage $data/wallpapers/$own"
+    fi
 fi
 
 if [[ ${1:-} == --gtk ]]; then
@@ -168,7 +209,7 @@ fi
 
 if [[ ${1:-} == --lockscreen ]]; then
     for key in Image PreviewImage; do
-        kwriteconfig6 --file kscreenlockerrc "${image[@]}" $key "file://$data/wallpapers/Material3/"
+        kwriteconfig6 --file kscreenlockerrc "${image[@]}" $key "file://$data/wallpapers/$own/"
     done
     echo "Lock screen wallpaper set."
 fi
@@ -178,8 +219,8 @@ if [[ ${1:-} == --login ]]; then
     [[ -f $conf ]] || { echo "Plasma Login Manager is not installed." >&2; exit 1; }
     # The greeter runs as its own user and cannot read your home directory.
     sudo mkdir -p /usr/local/share/wallpapers
-    sudo cp -rT "$data/wallpapers/Material3" /usr/local/share/wallpapers/Material3
+    sudo cp -rT "$data/wallpapers/$own" "/usr/local/share/wallpapers/$own"
     sudo cp -n "$conf" "$conf.before-material-3"
-    sudo kwriteconfig6 --file "$conf" "${image[@]}" Image file:///usr/local/share/wallpapers/Material3/
+    sudo kwriteconfig6 --file "$conf" "${image[@]}" Image "file:///usr/local/share/wallpapers/$own/"
     echo "Login wallpaper set. For colours: System Settings > Login Screen > Apply Plasma Settings."
 fi

@@ -106,7 +106,7 @@ def svg(body):
             f'{body}</svg>\n')
 
 
-def build(theme, accent):
+def build(theme, accent, title):
     shapes = {f.stem: json.loads(f.read_text())["layers"][0]["shapes"] for f in SOURCE.glob("*.json")}
     svgs = theme / "cursors_scalable"
 
@@ -137,7 +137,7 @@ def build(theme, accent):
     cursor("progress", PROGRESS, CURSORS["left_ptr"][0],
            [shadowed("left_ptr") + f'<g transform="translate(20 19.5) scale(.45)">{s}</g>' for s in spin])
 
-    (theme / "index.theme").write_text("[Icon Theme]\nName=Material 3\nComment=ChromeOS pointers from Chromium\n"
+    (theme / "index.theme").write_text(f"[Icon Theme]\nName={title}\nComment=ChromeOS pointers from Chromium\n"
                                        "Inherits=breeze_cursors\n")
     shutil.copy(SOURCE / "LICENSE", theme / "LICENSE")
     # KWin draws the SVGs; X11 and some GTK apps need bitmaps. Without PyQt6 those fall back to Breeze.

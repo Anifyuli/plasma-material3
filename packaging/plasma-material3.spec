@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 Name:           plasma-material3
-Version:        1.0.0
-Release:        2%{?dist}
+Version:        1.1.0
+Release:        1%{?dist}
 Summary:        Material 3 theme for KDE Plasma 6
 # The cursors come from Chromium, the accent-coloured folders from Papirus.
 License:        GPL-3.0-or-later AND BSD-3-Clause AND GPL-3.0-only
@@ -16,6 +16,7 @@ BuildRequires:  papirus-icon-theme
 %if 0%{?suse_version}
 Group:          System/GUI/KDE
 BuildRequires:  fdupes
+BuildRequires:  ffmpeg-8
 BuildRequires:  python3-PyQt6
 BuildRequires:  union6
 Requires:       aurorae6
@@ -29,6 +30,7 @@ Recommends:     kde-gtk-config6
 BuildRequires:  plasma-union
 BuildRequires:  python3-pyqt6
 BuildRequires:  system-logos
+BuildRequires:  /usr/bin/ffmpeg
 Requires:       aurorae
 Requires:       kf6-kconfig
 Requires:       plasma-union
@@ -39,14 +41,50 @@ Recommends:     kde-gtk-config
 %endif
 # Most folder icons link into it; without it KDE falls back to Breeze.
 Recommends:     papirus-icon-theme
+# The colours: each palette is a package of its own, and at least one is needed.
+Recommends:     %{name}-gruvbox
 
 %description
-Light and dark Global Themes in the style of Material 3 and ChromeOS with a
-Gruvbox palette: application style for Union, Plasma style, window decoration,
-icons, cursors, splash screen, Konsole colours and wallpapers.
+Light and dark Global Themes in the style of Material 3 and ChromeOS. This
+package has what all palettes share: application style for Union, Plasma style,
+icons, a ChromeOS-like panel layout and the plasma-material3 command. The
+palettes, each with its own wallpaper, are in %{name}-gruvbox,
+%{name}-nord and so on.
 
 Run "plasma-material3 --apply" to switch to it, and "plasma-material3 --gtk"
 to style GTK applications as well.
+
+# %%palette NAME ID LOWERCASE_ID
+%define palette() %{expand:
+%package %1
+Summary:        Material 3 theme for KDE Plasma 6: %1 colours
+%{?suse_version:Group:          System/GUI/KDE}
+Requires:       %{name} = %{version}-%{release}
+
+%description %1
+Light and dark Global Themes, window decoration, cursors, Konsole colours and
+wallpapers of the Material 3 theme in %1 colours.
+Apply it with "plasma-material3 --apply auto %1".
+
+%files %1
+%dir %{_datadir}/color-schemes
+%{_datadir}/color-schemes/%{2}Dark.colors
+%{_datadir}/color-schemes/%{2}Light.colors
+%dir %{_datadir}/konsole
+%{_datadir}/konsole/%{2}Dark.colorscheme
+%{_datadir}/konsole/%{2}Light.colorscheme
+%dir %{_datadir}/plasma/look-and-feel
+%{_datadir}/plasma/look-and-feel/com.anifyuli.%{3}dark.desktop/
+%{_datadir}/plasma/look-and-feel/com.anifyuli.%{3}light.desktop/
+%dir %{_datadir}/aurorae
+%dir %{_datadir}/aurorae/themes
+%{_datadir}/aurorae/themes/%{2}Dark/
+%{_datadir}/aurorae/themes/%{2}Light/
+%{_datadir}/icons/%{2}Cursors/
+%dir %{_datadir}/wallpapers
+%{_datadir}/wallpapers/%2/
+%{_datadir}/wallpapers/%{2}Animated/
+}
 
 %prep
 %autosetup
@@ -57,14 +95,16 @@ to style GTK applications as well.
 %install
 export HOME="$PWD/home" QT_QPA_PLATFORM=offscreen
 mkdir -p "$HOME"
-XDG_DATA_HOME=%{buildroot}%{_datadir} ./install.sh
+XDG_DATA_HOME=%{buildroot}%{_datadir} ./install.sh all
 install -Dpm755 install.sh %{buildroot}%{_datadir}/%{name}/install.sh
 install -Dpm644 gtk/material-3.css %{buildroot}%{_datadir}/%{name}/gtk/material-3.css
 sed -i '1s|.*|#!/usr/bin/bash|' %{buildroot}%{_datadir}/%{name}/install.sh
 mkdir -p %{buildroot}%{_bindir}
 ln -s ../share/%{name}/install.sh %{buildroot}%{_bindir}/%{name}
 %if 0%{?suse_version}
-%fdupes -s %{buildroot}%{_datadir}/icons
+for d in %{buildroot}%{_datadir}/icons/*/; do  # one at a time: links must not cross packages
+%fdupes -s "$d"
+done
 %endif
 
 %check
@@ -78,26 +118,34 @@ grep -q '^Inherits=Papirus' %{buildroot}%{_datadir}/icons/Material3Light/index.t
 %doc README.md
 %{_bindir}/%{name}
 %{_datadir}/%{name}/
-%dir %{_datadir}/color-schemes
-%{_datadir}/color-schemes/Material3*.colors
-%dir %{_datadir}/konsole
-%{_datadir}/konsole/Material3*.colorscheme
 %dir %{_datadir}/plasma
 %dir %{_datadir}/plasma/desktoptheme
 %{_datadir}/plasma/desktoptheme/Material3/
-%dir %{_datadir}/plasma/look-and-feel
-%{_datadir}/plasma/look-and-feel/com.anifyuli.material3*.desktop/
-%dir %{_datadir}/aurorae
-%dir %{_datadir}/aurorae/themes
-%{_datadir}/aurorae/themes/Material3*/
-%{_datadir}/icons/Material3*/
+%dir %{_datadir}/plasma/layout-templates
+%{_datadir}/plasma/layout-templates/com.anifyuli.material3.shelf/
+%{_datadir}/icons/Material3Dark/
+%{_datadir}/icons/Material3Light/
 %dir %{_datadir}/union
 %dir %{_datadir}/union/styles
 %{_datadir}/union/styles/material-3/
-%dir %{_datadir}/wallpapers
-%{_datadir}/wallpapers/Material3*/
+
+%palette gruvbox Material3 material3
+%palette baseline Material3Baseline material3baseline
+%palette catppuccin Material3Catppuccin material3catppuccin
+%palette nord Material3Nord material3nord
+%palette tokyonight Material3Tokyonight material3tokyonight
+%palette kanagawa Material3Kanagawa material3kanagawa
+%palette rosepine Material3Rosepine material3rosepine
+%palette onedark Material3Onedark material3onedark
+%palette synthwave Material3Synthwave material3synthwave
+%palette dracula Material3Dracula material3dracula
+%palette ristretto Material3Ristretto material3ristretto
 
 %changelog
+* Fri Jan 01 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.1.0-1
+- Ten more palettes, each in a package with its own wallpaper
+- ChromeOS-like panel as a layout template
+
 * Fri Jan 01 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.0.0-2
 - Make Papirus optional
 
