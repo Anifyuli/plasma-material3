@@ -395,10 +395,9 @@ def plasma_style():
     s = sheet("widgets/pager")
     for state, paint, edge in (("normal", c("Text", .08), None), ("hover", c("Highlight", .2), c("Highlight", .6)),
                                ("active", c("Highlight", .35), primary)):
-        # Plasma draws square window outlines below this frame. Cover their corners in the panel's
-        # colour and their outer border with an outline; the fill stays light so windows show through.
-        # Empty desktops have nothing to cover, and the patches would show on a translucent panel.
-        s.frame(state, 3, paint, 1, edge=edge, cover=bg if edge else None)
+        # Plasma draws square windows below this frame, up to its edge, so the outline fills the corners to hide theirs.
+        # Not with the panel's colour: that flashes while the panel is see-through, as when the desktop slides.
+        s.frame(state, 2, paint, 1, edge=edge, cover=edge)
 
     s = sheet("widgets/line")
     s.item("vertical-line", 1, 8, f'<rect width="1" height="8" {text}/>')

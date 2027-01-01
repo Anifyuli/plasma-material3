@@ -192,6 +192,7 @@ grep -q '^Inherits=Papirus' %{buildroot}%{_datadir}/icons/Material3Light/index.t
 - Add completion for Bash, Fish and Zsh, in plasma-material3-completion
 - Keep the highlight in the system tray from covering the icons next to it
 - Draw switches in Plasma like those in applications
+- No more white corners in the pager while the desktop slides
 
 * Fri Jan 01 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.3.0-1
 - Add the Pip-Boy palette; Baseline is the default now
