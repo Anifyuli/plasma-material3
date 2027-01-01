@@ -64,6 +64,12 @@ def plasma_style():
     for handle in ("handle", "handle-active", "handle-hover", "handle-pressed"):
         circle = switch[handle].find(f".//{SVG}circle")
         assert float(circle.get("fill-opacity")) > .4, f"the switch would lose its {handle}"
+    # A widget whose picture lacks an element shows nothing there.
+    for name, wanted in dict(
+            clock="ClockFace HourHand MinuteHand SecondHand HandCenterScrew",
+            notes=" ".join(x + "-notes" for x in "white black red orange yellow green blue pink".split()),
+            timer=" ".join(x + end for end in ("", "_1") for x in [*"0123456789", "separator"])).items():
+        assert set(wanted.split()) <= set(ids[f"widgets/{name}.svg"]), name
 
 
 # ---------------------------------------------------------------- the command, as a package installs it
