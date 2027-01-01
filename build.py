@@ -228,7 +228,7 @@ SHEET = '<style type="text/css" id="current-color-scheme">' + "".join(
     f".ColorScheme-{n}{{color:#{c};}}" for n, c in dict(
         Text="ebdbb2", Background="282828", Highlight="8ec07c", HighlightedText="1d2021",
         ButtonBackground="3c3836", ViewBackground="1d2021", NegativeText="fb4934",
-        NeutralText="fabd2f", ButtonFocus="689d6a").items()) + "</style>"
+        NeutralText="fabd2f", ButtonFocus="689d6a", ViewFocus="689d6a").items()) + "</style>"
 
 
 def c(name, alpha=1):
@@ -284,8 +284,10 @@ def plasma_style():
     s.mark("hint-focus-over-base")
 
     s = sheet("widgets/viewitem")
-    for state, a in (("normal", 0), ("hover", .12), ("selected", .26), ("selected+hover", .36)):
-        s.frame(state, 12, c("Highlight", a), 6)
+    # Plasma marks the current item of a menu with "hover", at 60% while the pointer is elsewhere. Any stronger than .28
+    # and text on it gets hard to read in some palettes.
+    for state, a in (("normal", 0), ("hover", .28), ("selected", .36), ("selected+hover", .44)):
+        s.frame(state, 12, c("ViewFocus", a), 6)
 
     s = sheet("widgets/listitem")
     for state, paint in (("normal", c("Text", 0)), ("hover", c("Highlight", .12)),
@@ -308,7 +310,7 @@ def plasma_style():
 
     s = sheet("widgets/tabbar")
     for side in ("north", "south", "east", "west"):
-        s.frame(side + "-active-tab", 10, c("Highlight", .24), 6, gap=4)  # the tray's reaches 4px over its neighbours
+        s.frame(side + "-active-tab", 10, c("ViewFocus", .28), 6, gap=4)  # the tray's reaches 4px over its neighbours
 
     s = sheet("widgets/plasmoidheading")
     s.frame("header", 15, c("Text", .05), corners="tl tr")
