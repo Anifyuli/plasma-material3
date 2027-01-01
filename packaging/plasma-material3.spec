@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 Name:           plasma-material3
-Version:        1.6.1
+Version:        1.7.0
 Release:        1%{?dist}
 Summary:        Material 3 theme for KDE Plasma 6
 # The cursors come from Chromium, the accent-coloured folders from Papirus.
@@ -198,6 +198,10 @@ grep -q '^Inherits=Papirus' %{buildroot}%{_datadir}/icons/Material3Light/index.t
 %palette nightowl Material3Nightowl material3nightowl
 
 %changelog
+* Fri Jan 01 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.7.0-1
+- Draw the analog clock, notes, timer and the buttons on desktop icons in Material style
+- Mark the current item in menus, tabs and the tray in a much stronger accent
+
 * Fri Jan 01 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.6.1-1
 - Mark the current item in menus, tabs and the tray clearly in the accent colour
 
