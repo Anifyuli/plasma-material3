@@ -255,6 +255,8 @@ def plasma_style():
             s.shadow("shadow", size, r, .2)
             if "panel" in path:
                 s.hints("thick-", 8)
+                # Plasma ignores these margins, which keep the clock and tray from filling the panel, without it.
+                s.item("thick-center", 4, 4, '<rect width="4" height="4" fill="#000" fill-opacity="0"/>')
 
     s = sheet("widgets/button")
     # Radius 8 at most: Plasma also draws 16px checkboxes with these frames, and larger corners overlap.

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 Name:           plasma-material3
-Version:        1.1.0
+Version:        1.1.1
 Release:        1%{?dist}
 Summary:        Material 3 theme for KDE Plasma 6
 # The cursors come from Chromium, the accent-coloured folders from Papirus.
@@ -142,6 +142,9 @@ grep -q '^Inherits=Papirus' %{buildroot}%{_datadir}/icons/Material3Light/index.t
 %palette ristretto Material3Ristretto material3ristretto
 
 %changelog
+* Fri Jan 01 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.1.1-1
+- Keep the clock and tray from filling the height of the panel
+
 * Fri Jan 01 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.1.0-1
 - Ten more palettes, each in a package with its own wallpaper
 - ChromeOS-like panel as a layout template
