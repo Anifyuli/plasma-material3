@@ -47,7 +47,15 @@ sudo zypper addrepo https://download.opensuse.org/repositories/home:shukaku/open
 sudo zypper install plasma-material3
 ```
 
-This installs the Baseline palette. The others are separate packages, such as `plasma-material3-nord`.
+**Arch Linux** ([PKGBUILD](packaging/arch/PKGBUILD)), which builds and installs all palettes:
+
+```sh
+git clone https://github.com/Anifyuli/plasma-material3.git
+cd plasma-material3/packaging/arch
+makepkg -si
+```
+
+On Fedora and openSUSE this installs the Baseline palette. The others are separate packages, such as `plasma-material3-nord`.
 Then apply the theme:
 
 ```sh

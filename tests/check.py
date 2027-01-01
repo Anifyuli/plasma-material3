@@ -37,6 +37,7 @@ def palettes():
             assert (ROOT / f"previews/desktop-{name}-{mode.lower()}.png").exists(), f"no {mode} preview of {name}"
     names = set(PALETTES)
     assert set(re.search(r"^#   PALETTE +(.*)", read("install.sh"), re.M)[1].split()) == names, "install.sh"
+    assert set(re.search(r"^_palettes=\((.*)\)", read("packaging/arch/PKGBUILD"), re.M)[1].split()) == names, "PKGBUILD"
     assert set(re.findall(r"^\| `(\w+)`", read("README.md"), re.M)) == names, "README.md"
     lines = re.findall(r"^%palette (\w+) (\w+) (\w+)$", read("packaging/plasma-material3.spec"), re.M)
     assert {n: (i, low) for n, i, low in lines} == {

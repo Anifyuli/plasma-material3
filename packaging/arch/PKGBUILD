@@ -1,0 +1,91 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Maintainer: Anifyuli
+pkgbase=plasma-material3
+_palettes=(baseline gruvbox catppuccin nord tokyonight kanagawa rosepine onedark synthwave dracula ristretto pipboy matcha nightowl)
+pkgname=(plasma-material3 plasma-material3-gui plasma-material3-completion "${_palettes[@]/#/plasma-material3-}")
+pkgver=1.6.0
+pkgrel=1
+pkgdesc='Material 3 theme for KDE Plasma 6'
+arch=(any)
+url=https://github.com/Anifyuli/plasma-material3
+license=(GPL-3.0-or-later BSD-3-Clause GPL-3.0-only)
+makedepends=(ffmpeg papirus-icon-theme python python-pyqt6 qt6-svg union)
+source=("$pkgbase-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('79015217bec5ccc4ad90fda3f5a6381c58dda8e05e6cc93da45448465e22d30a')
+
+build() {
+    cd "$pkgbase-$pkgver"
+    export HOME=$srcdir/home QT_QPA_PLATFORM=offscreen
+    mkdir -p "$HOME"
+    XDG_DATA_HOME=$srcdir/share ./install.sh all
+}
+
+check() {
+    # X11 cursors need PyQt6 at build time; without it they silently fall back to Breeze.
+    test -s share/icons/Material3Cursors/cursors/left_ptr
+    grep -q '^Inherits=Papirus' share/icons/Material3Light/index.theme
+    ! grep -rIl "$srcdir" share
+}
+
+_take() {  # paths below /usr/share
+    local path
+    for path; do
+        mkdir -p "$pkgdir/usr/share/$(dirname "$path")"
+        cp -a "$srcdir/share/$path" "$pkgdir/usr/share/$path"
+    done
+}
+
+package_plasma-material3() {
+    depends=(aurorae bash kconfig plasma-material3-completion="$pkgver" plasma-workspace)
+    optdepends=('plasma-material3-baseline: the default colours; at least one palette is needed'
+                'union: Material shapes in applications'
+                'papirus-icon-theme: most folder icons'
+                'breeze-gtk: GTK applications'
+                'kde-gtk-config: GTK applications')
+    _take plasma/desktoptheme/Material3 plasma/layout-templates/com.anifyuli.material3.shelf \
+        icons/Material3{Dark,Light} union/styles/material-3
+    cd "$pkgbase-$pkgver"
+    install -Dm755 install.sh "$pkgdir/usr/share/$pkgbase/install.sh"
+    install -Dm644 -t "$pkgdir/usr/share/$pkgbase/gtk" gtk/*.css
+    install -d "$pkgdir/usr/bin"
+    ln -s ../share/$pkgbase/install.sh "$pkgdir/usr/bin/$pkgbase"
+    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE
+}
+
+package_plasma-material3-gui() {
+    pkgdesc='Window for choosing the colours and mode of the Material 3 theme'
+    depends=(plasma-material3="$pkgver" python python-pyqt6 qt6-svg)
+    cd "$pkgbase-$pkgver"
+    local dir=$pkgdir/usr/share/$pkgname
+    install -Dm755 -t "$dir" gui/$pkgname
+    install -Dm644 -t "$dir" palettes.py
+    install -Dm644 -t "$dir/previews" previews/desktop-*.png
+    install -d "$pkgdir/usr/bin"
+    ln -s ../share/$pkgname/$pkgname "$pkgdir/usr/bin/$pkgname"
+    install -Dm644 -t "$pkgdir/usr/share/applications" gui/com.anifyuli.material3.desktop
+    install -Dm644 -t "$pkgdir/usr/share/icons/hicolor/scalable/apps" gui/com.anifyuli.material3.svg
+}
+
+package_plasma-material3-completion() {
+    pkgdesc='Completion of plasma-material3 in Bash, Fish and Zsh'
+    cd "$pkgbase-$pkgver/completions"
+    install -Dm644 $pkgbase.bash "$pkgdir/usr/share/bash-completion/completions/$pkgbase"
+    install -Dm644 -t "$pkgdir/usr/share/fish/vendor_completions.d" $pkgbase.fish
+    install -Dm644 -t "$pkgdir/usr/share/zsh/site-functions" _$pkgbase
+}
+
+_palette() {
+    local id=Material3
+    [[ $1 == gruvbox ]] || id+=${1^}
+    _take color-schemes/${id}{Dark,Light}.colors konsole/${id}{Dark,Light}.colorscheme \
+        plasma/look-and-feel/com.anifyuli.${id,,}{dark,light}.desktop aurorae/themes/${id}{Dark,Light} \
+        icons/${id}Cursors wallpapers/${id}{,Animated}
+}
+
+for _p in "${_palettes[@]}"; do
+    eval "package_plasma-material3-$_p() {
+        pkgdesc='Material 3 theme for KDE Plasma 6: $_p colours'
+        depends=(plasma-material3=\"\$pkgver\")
+        _palette $_p
+    }"
+done
