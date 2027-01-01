@@ -25,18 +25,28 @@ Butuh `plasma-union`, `aurorae`, dan Python 3. Dibuat dan diuji pada Plasma 6.8.
 - **Ikon yang disarankan: [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme).**
   Pasang paketnya (Fedora: `sudo dnf install papirus-icon-theme{,-dark,-light}`), lalu
   `./install.sh --apply`. Papirus dipakai otomatis bila terpasang, termasuk varian Dark/Light bila ada.
+- **Folder Papirus mengikuti warna skema**, seperti Breeze. `install.sh` membuat salinannya di tema ikon
+  "Material 3"; Papirus sendiri tidak diubah. Jalankan `install.sh` lagi setelah Papirus diperbarui.
 - **Tanpa Papirus:** ikon [Plasma Groovbx](https://github.com/Anifyuli/plasma-groovbx) bila
-  terpasang, selain itu Breeze (kursor mengikuti urutan ini juga). Ikon lain: `ICONS=Nama ./install.sh --apply`.
-- **Tema ikon "Material 3":** hanya berisi tombol jendela (dipakai Firefox) dan mewarisi sisanya
+  terpasang, selain itu Breeze. Ikon lain: `ICONS=Nama ./install.sh --apply`.
+- **Tema ikon "Material 3":** berisi tombol jendela (dipakai Firefox) dan folder, lalu mewarisi sisanya
   dari ikon di atas. Kalau Anda memilih tema ikon lain di System Settings, tombol Firefox ikut berubah.
 - **Panel:** Translucent, Opaque, dan Adaptive di pengaturan panel Plasma didukung.
 - **Dua mode:** memakai sakelar otomatis bawaan Plasma; jadwalnya diatur di System Settings.
 - **Ikon launcher:** logo distro dari `/etc/os-release`, atau ikon Plasma kalau tidak ditemukan.
   Dipakai oleh layout bawaan tema; ikon di panel yang sudah ada tidak diubah.
+- **Konsole:** pilih skema warna "Material 3 Dark" atau "Material 3 Light" di profil Konsole Anda.
+  Tema tidak mengubah profil sendiri.
 - **Lewat System Settings:** pilih juga **Material 3** sebagai gaya Union di Application
   Style. Global Theme tidak bisa menyetelnya sendiri; `--apply` melakukannya.
 - **Desktop layout:** opsi ini mengganti panel Anda dengan shelf ala ChromeOS.
 - **Warna layar login:** System Settings > Login Screen > Apply Plasma Settings.
+
+- **Kursor:** pointer ChromeOS asli dari Chromium. Aplikasi X11 butuh PyQt6 (dengan QtSvg) saat memasang;
+  tanpa itu mereka memakai kursor Breeze.
+- **Panel bening:** kalau efek Blur KWin mati, panel tetap bening tetapi tanpa blur.
+- **Wallpaper bergerak:** `wallpaper/animated/Material3-{Dark,Light}.gif`, pilih lewat pengaturan wallpaper.
+  Plasma menjedanya saat ada jendela dimaksimalkan. Tidak ikut berganti gelap/terang, dan terus memakai CPU.
 
 ## Isi
 
@@ -44,8 +54,9 @@ Butuh `plasma-union`, `aurorae`, dan Python 3. Dibuat dan diuji pada Plasma 6.8.
 |---|---|
 | Application style (QtWidgets + QtQuick) | `union/material-3/` |
 | Palet | `color-schemes/` |
-| Plasma style, dekorasi jendela, Global Theme, splash | `build.py` |
+| Plasma style, dekorasi jendela, Global Theme, splash, warna Konsole | `build.py` |
 | Wallpaper | `wallpaper/render.py` (butuh PyQt6) |
+| Kursor | `cursors.py`, sumber di `chromium-cursors/` |
 | Bentuk GTK | `gtk/material-3.css` |
 
 **Ganti palet:** taruh sepasang berkas `.colors` KDE di `color-schemes/`, lalu tulis namanya di
@@ -55,3 +66,4 @@ kontras teks utamanya di bawah WCAG AA. Warna wallpaper diatur terpisah di `wall
 Pratinjau kontrol tanpa memasang: `tools/preview.py dark out.png` (butuh PyQt6).
 
 Lisensi: GPL-3.0-or-later. CSS Breeze (BSD-2-Clause) diimpor dari sistem, tidak disalin.
+Kursor di `chromium-cursors/` milik The Chromium Authors (BSD-3-Clause, lihat `LICENSE` di sana).

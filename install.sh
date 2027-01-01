@@ -10,14 +10,16 @@ cd "$(dirname "$0")"
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 config=${XDG_CONFIG_HOME:-$HOME/.config}
 import="@import 'material-3.css';"
+cursor_link=$HOME/.icons/Material3Cursors
 image=(--group Greeter --group Wallpaper --group org.kde.image --group General --key)
 
 paths=(
     color-schemes/Material3{Dark,Light}.colors
+    konsole/Material3{Dark,Light}.colorscheme
     plasma/desktoptheme/Material3
     plasma/look-and-feel/com.anifyuli.material3{dark,light}.desktop
     aurorae/themes/Material3{Dark,Light}
-    icons/Material3{Dark,Light}
+    icons/Material3{Dark,Light,Cursors}
     union/styles/material-3
     wallpapers/Material3
 )
@@ -25,7 +27,7 @@ usage() { sed -n 2,7p "$0"; exit 2; }
 has_icons() {
     local d
     for d in "$data" "$HOME/.local/share" /usr/local/share /usr/share; do
-        [[ -f $d/icons/$1/index.theme ]] && return
+        [[ -f $d/icons/$1/index.theme ]] && { icon_dir=$d/icons/$1; return; }
     done
     return 1
 }
@@ -59,6 +61,10 @@ case "${1:-}" in
         rm -rf "$config/gtk-$v/material-3.css" "$config/gtk-$v/material-3"
     done
     for p in "${paths[@]}"; do rm -rf -- "${data:?}/$p"; done
+    if [[ $data == "$HOME/.local/share" && -L $cursor_link ]]; then
+        rm -- "$cursor_link"
+        rmdir --ignore-fail-on-non-empty "$HOME/.icons"
+    fi
     echo "Removed. Lock screen and login wallpapers, if you set them, stay until you pick others."
     exit ;;
 *) usage ;;
@@ -77,19 +83,15 @@ done
 [[ $breeze ]] || { echo "plasma-union is not installed; the application style needs it." >&2; exit 1; }
 
 python3 build.py
-for p in "${paths[@]}"; do
-    rm -rf -- "${data:?}/$p"
-    mkdir -p "$(dirname "$data/$p")"
-    cp -r "dist/$p" "$data/$p"
-done
+# Finish everything in dist/ first: running apps reload a theme as soon as its files change.
 sed -i "s|/usr/share/union/styles/breeze/contents/css/style.css|$breeze|" \
-    "$data/union/styles/material-3/contents/css/style.css"
+    dist/union/styles/material-3/contents/css/style.css
 
 # Papirus is the recommended set, so reinstalling never switches away from it.
 [[ ${ICONS:-} ]] || ! has_icons Papirus || ICONS=Papirus
 for m in dark light; do
-    f=$data/plasma/look-and-feel/com.anifyuli.material3$m.desktop/contents/defaults
-    theme=$data/icons/Material3${m^}/index.theme   # inherits the real icon theme
+    layout=dist/plasma/look-and-feel/com.anifyuli.material3$m.desktop/contents/layouts/org.kde.plasma.desktop-layout.js
+    theme=dist/icons/Material3${m^}/index.theme   # inherits the real icon theme
     default=$(sed -n 's/^Inherits=\([^,]*\),.*/\1/p' "$theme")
     icons=${ICONS:-$default}
     # Papirus and others ship a variant per mode: prefer Name-Dark / Name-Light.
@@ -99,10 +101,29 @@ for m in dark light; do
         echo "Icon theme ${ICONS:-$default} not found, using $icons."
     fi
     sed -i "s/^Inherits=$default,/Inherits=$icons,/" "$theme"
-    has_icons "$default" || sed -i "s/^cursorTheme=.*/cursorTheme=breeze_cursors/" "$f"
+    if [[ $icons == Papirus* ]] && has_icons "$icons"; then
+        python3 tools/accent-folders.py "$icon_dir" "${theme%/*}" "dist/color-schemes/Material3${m^}.colors"
+    fi
     sed -i "s/start-here-kde-plasma/$(launcher_icon "$icons")/" \
-        "${f%defaults}layouts/org.kde.plasma.desktop-layout.js"
+        "$layout"
 done
+for p in "${paths[@]}"; do
+    new=$data/$p.new old=$data/$p.old
+    rm -rf -- "$new" "$old"
+    mkdir -p "$(dirname "$new")"
+    cp -r "dist/$p" "$new"
+    # Two renames, so the theme is never missing for longer than an instant.
+    [[ ! -e $data/$p ]] || mv -T -- "$data/$p" "$old"
+    mv -T -- "$new" "$data/$p"
+    rm -rf -- "$old"
+done
+# Plasma 6.8 uses cursors from ~/.local/share/icons but only lists those in ~/.icons.
+if [[ $data == "$HOME/.local/share" ]]; then
+    mkdir -p "$HOME/.icons"
+    [[ -e $cursor_link && ! -L $cursor_link ]] || ln -sfn "$data/icons/Material3Cursors" "$cursor_link"
+fi
+# Ask running KDE apps to load their icons again.
+dbus-send --session --type=signal /KIconLoader org.kde.KIconLoader.iconChanged int32:0 2>/dev/null || true
 echo "Installed to $data"
 
 if [[ ${1:-} == --apply ]]; then

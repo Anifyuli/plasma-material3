@@ -19,6 +19,10 @@
 - Union tidak menyediakan ruang untuk teks persentase progress bar, jadi teks itu sengaja disembunyikan.
 - Global Theme tidak menerapkan `unionStyle`; `install.sh --apply` yang menyetelnya.
 - Bentuk singkat `margin: 0px 4px` tidak berlaku pada handle switch; tulis per sisi.
+- Inset baris daftar harus sama saat diam dan hover. System Settings menaruh switch berdasarkan inset itu,
+  jadi kalau berubah, baris Bluetooth membesar saat disentuh kursor.
+- Belum beres: garis tipis antar kolom pada baris terseleksi di skala 125%. Union memotong gambar di tepi sel,
+  jadi inset negatif, border, outline, dan box-shadow tidak menutupnya.
 - `union-ruleinspector --style` pernah menampilkan nilai Breeze; percayai hasil render.
 
 ## SVG
@@ -32,6 +36,14 @@
   hanya karena ada bingkai 4px; bingkai minimal r x 0,293 (dijaga `assert` di `build.py`).
 
 - Semua ukuran title bar kelipatan 4, supaya jatuh di piksel utuh pada skala 125%. Selain itu ikon tombol buram.
+
+- Union mengecat latar menu bar dan toolbar per potongan, dan tepinya tembus di skala 125%. Karena itu
+  warna header disamakan dengan warna jendela di `color_scheme()`.
+
+## Ikon
+
+- KDE memendekkan nama ikon di satu tema sebelum mencari di tema induknya. Ikon bernama umum (`network`)
+  di tema ini akan menggantikan `network-wireless` milik Papirus; lihat `NAMES` di `tools/accent-folders.py`.
 
 ## Pager
 

@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
-"""Draw the wallpaper package (needs PyQt6). Only rerun after changing colours or shapes."""
+"""Draw the wallpaper package (needs PyQt6). Only rerun after changing colours or shapes.
+
+Usage: wallpaper/render.py            the package
+       wallpaper/render.py gif DIR    animated Material3-Dark.gif and Material3-Light.gif (needs ffmpeg)
+"""
 import json
 import math
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
@@ -44,7 +50,8 @@ def flower(cx, cy, r, petals, depth, turn):
     return path
 
 
-def draw(art, w, h):
+def draw(art, w, h, t=0):
+    """`t` is the position in the animation loop, 0 to 1; 0 is the still picture."""
     img = QImage(w, h, QImage.Format.Format_RGB32)
     img.fill(QColor("#" + art["sky"]))
     g = QPainter(img)
@@ -52,14 +59,17 @@ def draw(art, w, h):
     g.scale(h / 1000, h / 1000)          # 1000 units tall
     wide = w / h * 1000
 
+    def sway(phase, reach):
+        return reach * (math.sin(math.tau * (t + phase)) - math.sin(math.tau * phase))
+
     shapes = dict(
-        blob=flower(wide * .10, 120, 430, 7, .055, .3),
-        moon=circle(wide * .66, 400, 330),
-        pill=pill(wide * .47, 500, 900, 270, -32),
-        low=pill(wide * .80, 800, 760, 230, -32),
-        hill=circle(wide * .97, 1130, 420),
-        sun=circle(wide * .335, 215, 120),
-        dot=circle(wide * .135, 800, 74))
+        blob=flower(wide * .10, 120, 430, 7, .055, .3 + math.tau / 7 * t),
+        moon=circle(wide * .66 + sway(.1, 12), 400 + sway(.35, 16), 330),
+        pill=pill(wide * .47 + sway(.5, 26), 500 - sway(.5, 16), 900, 270, -32),
+        low=pill(wide * .80 + sway(0, 26), 800 - sway(0, 16), 760, 230, -32),
+        hill=circle(wide * .97, 1130 + sway(.6, 14), 420),
+        sun=circle(wide * .335 + sway(.2, 10), 215 + sway(.8, 22), 120),
+        dot=circle(wide * .135 + sway(.7, 14), 800 + sway(.4, 26), 74))
     for name, path in shapes.items():
         g.fillPath(path, QColor("#" + art[name]))
         for other in shapes:
@@ -68,6 +78,24 @@ def draw(art, w, h):
     g.end()
     return img
 
+
+def gif(art, out, w=1920, h=1080, seconds=10, fps=20):
+    """Flat colours suit GIF: no dithering, and only what moved is stored per frame."""
+    ffmpeg = subprocess.Popen(
+        ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", f"{w}x{h}", "-r", str(fps), "-i", "-",
+         "-filter_complex", "split[a][b];[a]palettegen=max_colors=64:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle",
+         "-loop", "0", str(out)], stdin=subprocess.PIPE)
+    for n in range(seconds * fps):
+        frame = draw(art, w, h, n / (seconds * fps))  # named, or its pixels are freed before they are read
+        ffmpeg.stdin.write(frame.constBits().asstring(w * h * 4))
+    ffmpeg.stdin.close()
+    assert ffmpeg.wait() == 0, "ffmpeg failed"
+
+
+if sys.argv[1:2] == ["gif"]:
+    for mode in ART:
+        gif(ART[mode], Path(sys.argv[2]) / f"Material3-{mode}.gif")
+    sys.exit()
 
 for mode, folder in (("Light", "images"), ("Dark", "images_dark")):
     out = pkg / "contents" / folder

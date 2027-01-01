@@ -9,13 +9,15 @@ import re
 import shutil
 from pathlib import Path
 
+import cursors
+
 ROOT = Path(__file__).parent
 DIST = ROOT / "dist"
 ID = "Material3"
 
 # The palette: any pair of KDE colour schemes in color-schemes/. Everything else derives from it.
 SCHEMES = {
-    "Dark": dict(source="PlasmaGroovbxDark", icons="PlasmaGroovbx"),
+    "Dark": dict(source="PlasmaGroovbxDark", icons="PlasmaGroovbx"),  # icons: inherited unless ICONS is set
     "Light": dict(source="PlasmaGroovbxLight", icons="PlasmaGroovbxLight"),
 }
 
@@ -38,7 +40,7 @@ def roles(source):
     return dict(
         surface=surface, on=on, primary=primary, on_primary=get("Colors:View", "BackgroundNormal"),
         primary_box=mix(surface, primary, .28), error=get("Colors:View", "ForegroundNegative"),
-        title=get("WM", "activeBackground"), title_off=get("WM", "inactiveBackground"),
+        title=surface, title_off=surface,  # one surface with the header below; inactive only mutes the text
         on_title=get("WM", "activeForeground"), on_title_off=get("WM", "inactiveForeground"),
         outline=mix(surface, on, .45))
 
@@ -63,7 +65,7 @@ def write(path, text):
 
 
 # ---------------------------------------------------------------- colour scheme
-def color_scheme(mode, source, on):
+def color_scheme(mode, source, on, surface):
     """The palette file itself under this theme's own id, so it never clashes with the original."""
     text = (ROOT / f"color-schemes/{source}.colors").read_text()
     text = re.sub(r"(?m)^ColorScheme=.*$", f"ColorScheme={ID}{mode}", text)
@@ -72,7 +74,42 @@ def color_scheme(mode, source, on):
     # from the scheme and ignores the style's own colour.
     text, n = re.subn(r"(?ms)^(\[Colors:Selection\]\n.*?^ForegroundNormal=)[^\n]*", rf"\g<1>{rgb(on)}", text, count=1)
     assert n, f"{source}: no selection text colour"
+    # Headers share the window colour, as Material's top app bar does. Union paints menu and tool bars in
+    # pieces whose edges let the window show through at 125% scale, so any other colour gets a faint grid.
+    text, n = re.subn(r"(?ms)^(\[Colors:Header\](?:\[Inactive\])?\n.*?^BackgroundNormal=)[^\n]*", rf"\g<1>{rgb(surface)}", text)
+    assert n == 2, f"{source}: expected an active and an inactive header colour"
+    # No zebra rows: square stripes show behind the rounded selection.
+    view = re.search(r"(?ms)^\[Colors:View\]\n.*?^BackgroundNormal=([^\n]*)", text).group(1)
+    text, n = re.subn(r"(?ms)^(\[Colors:View\]\n.*?^BackgroundAlternate=)[^\n]*", rf"\g<1>{view}", text, count=1)
+    assert n, f"{source}: no alternate row colour"
+    text, n = re.subn(r"(?m)^((?:in)?activeBackground=).*$", rf"\g<1>{rgb(surface)}", text)
+    assert n == 2, f"{source}: expected two title bar colours"
     return re.sub(r"(?m)^Name=.*$", f"Name=Material 3 {mode}", text)
+
+
+def konsole_scheme(mode, source):
+    """Terminal colours from the same palette, each pulled towards the text colour until readable."""
+    ini = configparser.RawConfigParser(strict=False)
+    ini.optionxform = str
+    ini.read(ROOT / f"color-schemes/{source}.colors")
+    view = {k: "".join(f"{int(v):02x}" for v in val.split(",")) for k, val in ini["Colors:View"].items()}
+    bg, fg = view["BackgroundNormal"], view["ForegroundNormal"]
+    red, green, yellow, magenta, blue = (view["Foreground" + n] for n in (
+        "Negative", "Positive", "Neutral", "Visited", "Link"))
+
+    def readable(colour):
+        return next(m for m in (mix(colour, fg, t / 20) for t in range(21)) if contrast(m, bg) >= 4.5)
+
+    ansi = [readable(x) for x in (red, green, yellow, blue, magenta, mix(blue, green, .5))]
+    dim, soft = mix(bg, fg, .25), mix(bg, fg, .8)  # ANSI black and white
+    ansi = [dim, *ansi, soft] if mode == "Dark" else [soft, *ansi, dim]
+    out = []
+    for name, colour in [("Background", bg), ("Foreground", fg)] + [(f"Color{i}", a) for i, a in enumerate(ansi)]:
+        # Bright black carries comments and suggestions, so it must be readable too.
+        bright = mix(bg, fg, .6) if name == "Color0" else mix(colour, fg, .25) if name[-1].isdigit() else colour
+        out += [f"[{name}]\nColor={rgb(colour)}\n", f"[{name}Faint]\nColor={rgb(mix(colour, bg, .25))}\n",
+                f"[{name}Intense]\nColor={rgb(bright)}\n"]
+    return "\n".join(out) + f"\n[General]\nDescription=Material 3 {mode}\nOpacity=1\n"
 
 
 # ---------------------------------------------------------------- SVG primitives
@@ -82,6 +119,12 @@ def ring(pad, r, line):
     full, inner = pad + r, r - line
     return (f"M{pad} {full}A{r} {r} 0 0 1 {full} {pad}V{pad + line}"
             f"A{inner} {inner} 0 0 0 {pad + line} {full}Z")
+
+
+def falloff(start, end, alpha):
+    """Gradient stops for a soft shadow that fades out between two radii."""
+    return "".join(f'<stop offset="{(start + (end - start) * t / 12) / end:.4f}" stop-color="#000" '
+                   f'stop-opacity="{alpha * (1 - t / 12) ** 2.4:.4f}"/>' for t in range(13))
 
 
 class Svg:
@@ -97,10 +140,12 @@ class Svg:
         self.x += w + 2
 
     def frame(self, prefix, r, paint, margins=None, edge=None, line=1, corners="tl tr bl br",
-              cover=None, bar=None):
+              cover=None, bar=None, gap=0):
         """Nine-slice rounded rect. `edge` outlines it, `corners` selects the rounded ones.
         `cover` paints the area outside the corners, hiding what lies below the frame.
-        `bar` = (side, paint) adds an indicator along that side, between the corners."""
+        `bar` = (side, paint) adds an indicator along that side, between the corners.
+        `gap` leaves that many transparent px around the shape, so neighbours do not touch."""
+        full = r + gap
         pre = prefix + "-" if prefix else ""
         names = dict(tl="topleft", tr="topright", bl="bottomleft", br="bottomright")
         turn = dict(tl=0, tr=90, br=180, bl=270)
@@ -118,7 +163,8 @@ class Svg:
                 shape = f'<rect width="{r}" height="{r}" {paint}/>'
                 if edge:
                     shape += f'<path d="M0 {r}V0H{r}V{line}H{line}V{r}Z" {edge}/>'
-            self.item(pre + name, r, r, f'<g transform="rotate({turn[c]} {r / 2} {r / 2})">{shape}</g>')
+            self.item(pre + name, full, full, f'<g transform="rotate({turn[c]} {full / 2} {full / 2}) '
+                                              f'translate({gap} {gap})">{shape}</g>')
         for side, (w, h, lx, ly, lw, lh) in dict(
                 top=(8, r, 0, 0, 8, line), bottom=(8, r, 0, r - line, 8, line),
                 left=(r, 8, 0, 0, line, 8), right=(r, 8, r - line, 0, line, 8)).items():
@@ -128,6 +174,10 @@ class Svg:
             if bar and bar[0] == side:
                 x, y = r - 3 if side == "right" else 0, r - 3 if side == "bottom" else 0
                 shape += f'<rect x="{x}" y="{y}" width="{min(w, 3) if w == r else w}" height="{min(h, 3) if h == r else h}" {bar[1]}/>'
+            if gap:
+                x, y = gap if side == "left" else 0, gap if side == "top" else 0
+                shape = f'<g transform="translate({x} {y})">{shape}</g>'
+                w, h = full if w == r else w, full if h == r else h
             self.item(pre + side, w, h, shape)
         self.item(pre + "center", 8, 8, f'<rect width="8" height="8" {paint}/>')
         if margins is not None:
@@ -144,9 +194,7 @@ class Svg:
     def shadow(self, prefix, size, r, alpha):
         """Soft elevation shadow: `size` px outside the shape, fading from under its corner radius."""
         pre, full = prefix + "-", size + r
-        # quadratic falloff from the shape's edge outwards
-        stops = "".join(f'<stop offset="{(r + size * t / 8) / full:.4f}" '
-                        f'stop-color="#000" stop-opacity="{alpha * (1 - t / 8) ** 2:.4f}"/>' for t in range(9))
+        stops = falloff(r, full, alpha)
         # Nothing under the shape itself, or translucent panels would show it as a darker band.
         stops = f'<stop offset="{(r - 1) / full:.4f}" stop-color="#000" stop-opacity="0"/>' + stops
         for name, cx, cy in (("topleft", full, full), ("topright", 0, full),
@@ -195,7 +243,8 @@ def plasma_style():
     sheets = []
     bg, text, primary = c("Background"), c("Text", .12), c("Highlight")
     # Variants Plasma picks from: plain without blur, translucent with it, solid/opaque for opaque panels.
-    glass = {"": .9, "translucent/": .72, "solid/": 1, "opaque/": 1}
+    # Plain is also what "Translucent" means while KWin's blur effect is off.
+    glass = {"": .6, "translucent/": .5, "solid/": 1, "opaque/": 1}
 
     for path, r, margin, size in (("dialogs/background", 16, 8, 16), ("widgets/panel-background", 16, 4, 12),
                                   ("widgets/tooltip", 8, 8, 10), ("widgets/background", 16, 12, 12)):
@@ -204,19 +253,22 @@ def plasma_style():
             # Only the panel turns this clear; popups hold text and stay easier to read.
             s.frame("", r, c("Background", alpha if "panel" in path else max(alpha, .88)), margin, edge=c("Text", .10))
             s.frame("mask", r, 'fill="#000"')
-            s.shadow("shadow", size, r, .28)
+            s.shadow("shadow", size, r, .2)
             if "panel" in path:
                 s.hints("thick-", 8)
 
     s = sheet("widgets/button")
-    s.frame("normal", 14, c("ButtonBackground"), (6, 14, 6, 14))
-    s.frame("hover", 14, c("Highlight", .16), (6, 14, 6, 14))
-    s.frame("focus", 14, c("Highlight", 0), (6, 14, 6, 14), edge=primary, line=2)
-    s.frame("pressed", 14, c("Highlight", .38), (6, 14, 6, 14))
+    # Radius 8 at most: Plasma also draws 16px checkboxes with these frames, and larger corners overlap.
+    # Outlined, or an unticked checkbox (it uses this frame) is invisible on the window colour.
+    s.frame("normal", 8, c("ButtonBackground"), (6, 14, 6, 14), edge=c("Text", .3))
+    # Plasma grows the hover and focus frames outwards by their margins, so these must be 0.
+    s.frame("hover", 8, c("Highlight", .16), 0)
+    s.frame("focus", 8, c("Highlight", 0), 0, edge=primary, line=2)
+    s.frame("pressed", 8, c("Highlight", .38), (6, 14, 6, 14))
     for state, a in (("hover", .12), ("pressed", .28)):
         s.frame("toolbutton-" + state, 12, c("Highlight", a), 6)
-    s.frame("toolbutton-focus", 12, c("Highlight", 0), 6, edge=primary, line=2)
-    s.frame("mask-normal", 14, 'fill="#000"')
+    s.frame("toolbutton-focus", 12, c("Highlight", 0), 0, edge=primary, line=2)
+    s.frame("mask-normal", 8, 'fill="#000"')
 
     s = sheet("widgets/lineedit")
     s.frame("base", 8, c("ViewBackground"), 6, edge=c("Text", .35))
@@ -243,7 +295,7 @@ def plasma_style():
     bars = dict(focus=c("ButtonFocus"), minimized=c("Text", .45))
     for where, side in (("", "bottom"), ("north-", "top"), ("east-", "right"), ("west-", "left")):
         for state, paint in states.items():
-            s.frame(where + state, 10, paint, 4, bar=(side, bars[state]) if state in bars else None)
+            s.frame(where + state, 10, paint, 4, bar=(side, bars[state]) if state in bars else None, gap=2)
     arrow = f'<path d="M1 3L4 6L7 3" fill="none" stroke-width="1.5" {c("Text").replace("fill", "stroke")}/>'
     for side, turn in (("top", 180), ("bottom", 0), ("left", 90), ("right", 270)):
         s.item("group-expander-" + side, 8, 8, f'<g transform="rotate({turn} 4 4)">{arrow}</g>')
@@ -285,12 +337,12 @@ def plasma_style():
     s.item("hint-handle-size", 20, 20, "")
 
     s = sheet("widgets/switch")
-    s.frame("inactive", 10, c("Text", .12), edge=c("Text", .5), line=2)
+    s.frame("inactive", 10, c("Text", .08), edge=c("Text", .28), line=.8)
     s.frame("active", 10, primary)
     s.item("hint-bar-size", 40, 20, "")
     s.mark("hint-stretch-borders")
-    s.item("handle", 20, 20, f'<circle cx="10" cy="10" r="7" {c("Background")}/>'
-           f'<circle cx="10" cy="10" r="6.5" fill="none" {c("Text", .5).replace("fill", "stroke")}/>')
+    s.item("handle", 20, 20, f'<circle cx="10" cy="10" r="7" {c("ViewBackground")}/>'
+           f'<circle cx="10" cy="10" r="6.5" fill="none" stroke-width=".8" {c("Text", .28).replace("fill", "stroke")}/>')
     s.item("handle-shadow", 20, 20, "")
     for state, a in (("hover", .2), ("focus", .35), ("pressed", .35)):
         s.item("handle-" + state, 20, 20, f'<circle cx="10" cy="10" r="10" {c("Highlight", a)}/>')
@@ -304,6 +356,21 @@ def plasma_style():
         s.item(state, 20, 20, f'<circle cx="10" cy="10" r="10" {c("Highlight", a)}/>')
     s.item("shadow", 20, 20, "")
     s.item("hint-size", 20, 20, "")
+
+    s = sheet("widgets/actionbutton")
+    for state, paint in (("normal", c("ButtonBackground")), ("pressed", c("Highlight", .38)), ("hover", c("Highlight", .16))):
+        s.item(state, 32, 32, f'<circle cx="16" cy="16" r="16" {paint}/>')
+    s.item("focus", 32, 32, f'<circle cx="16" cy="16" r="15" fill="none" stroke-width="2" {primary.replace("fill", "stroke")}/>')
+    s.item("shadow", 32, 32, "")
+
+    stroke = primary.replace("fill", "stroke") + ' fill="none" stroke-linecap="round"'
+    s = sheet("widgets/checkmarks")
+    s.item("checkbox", 16, 16, f'<path d="M4 8.5L7 11.5L12.5 5" stroke-width="2" stroke-linejoin="round" {stroke}/>')
+    s.item("radiobutton", 16, 16, f'<circle cx="8" cy="8" r="4" {primary}/>')
+
+    s = sheet("widgets/busywidget")  # Plasma rotates it: Material's open arc, no track
+    for size in ("", "22-22-", "16-16-"):
+        s.item(size + "busywidget", 32, 32, f'<path d="M16 3A13 13 0 1 1 3 16" stroke-width="3.5" {stroke}/>')
 
     s = sheet("widgets/frame")
     s.frame("plain", 12, c("Text", 0), 6, edge=text)
@@ -350,14 +417,15 @@ GLYPHS = {
 def decoration(mode, p):
     name = ID + mode
     base = f"aurorae/themes/{name}/"
-    size, r, title = 24, 12, 40  # shadow padding, corner radius, title bar height
+    size, r, title = 32, 12, 40  # shadow padding, corner radius, title bar height
     # Aurorae cannot make KWin clip the client, so the frame must be wide enough for the client's
     # square bottom corners to fit inside the rounded ones.
     border = 4
+    depth = .30 if mode == "Dark" else .15  # kept lighter than the outline, or light corners look dirty
     assert border >= r * (1 - .5 ** .5), "client corners would stick out of the rounded frame"
 
     s = Svg()
-    for prefix, colour, alpha in (("decoration", p["title"], .34), ("decoration-inactive", p["title_off"], .18)):
+    for prefix, colour, alpha in (("decoration", p["title"], depth), ("decoration-inactive", p["title_off"], depth * .55)):
         decoration_frame(s, prefix, colour, p["outline"], size, r, title, alpha)
     for prefix, colour in (("decoration-maximized", p["title"]),
                            ("decoration-maximized-inactive", p["title_off"])):
@@ -417,31 +485,42 @@ PaddingBottom={size}
           "X-KDE-PluginInfo-Version=1.0\nX-KDE-PluginInfo-License=GPL-3.0-or-later\n")
 
 
-def decoration_frame(s, prefix, colour, outline, pad, r, title, alpha):
-    """Nine-slice whose borders hold the shadow (pad px) plus the rounded window edge (r px)."""
-    full = pad + r
-    stops = "".join(f'<stop offset="{(r + pad * t / 8) / full:.4f}" stop-color="#000" '
-                    f'stop-opacity="{alpha * (1 - t / 8) ** 2:.4f}"/>' for t in range(9))
+def decoration_frame(s, prefix, colour, outline, pad, r, title, alpha, drop=8):
+    """Nine-slice whose borders hold the shadow (pad px) plus the rounded window edge (r px).
+    The shadow is the window's own shape moved down by `drop`, so light seems to come from above."""
+    full, reach = pad + r, pad - drop + r
+    stops = falloff(r, reach, alpha)
     fill = f'fill="#{colour}"'
     line = f'fill="#{outline}" fill-opacity=".45"'
-    for name, turn in (("topleft", 0), ("topright", 90), ("bottomright", 180), ("bottomleft", 270)):
-        g = f"d{s.x}"
-        s.body.append(f'<radialGradient id="{g}" gradientUnits="userSpaceOnUse" cx="{full}" cy="{full}" '
-                      f'r="{full}">{stops}</radialGradient>')
+    hair = .8  # one whole pixel at 125% scale
+    for name, turn, cx in (("topleft", 0, full), ("topright", 90, 0), ("bottomright", 180, 0), ("bottomleft", 270, full)):
+        g, top, left = f"d{s.x}", name.startswith("top"), name.endswith("left")
+        s.body.append(f'<radialGradient id="{g}" gradientUnits="userSpaceOnUse" cx="{cx}" cy="{full + drop if top else drop}" '
+                      f'r="{reach}">{stops}</radialGradient>')
         shape = (f'<path d="M{pad} {full}A{r} {r} 0 0 1 {full} {pad}V{full}Z" {fill}/>'
-                 f'<path d="{ring(pad, r, 1)}" {line}/>')
-        s.item(f"{prefix}-{name}", full, full, f'<g transform="rotate({turn} {full / 2} {full / 2})">'
-               f'<rect width="{full}" height="{full}" fill="url(#{g})"/>{shape}</g>')
-    for name, turn in (("top", 0), ("right", 90), ("bottom", 180), ("left", 270)):
+                 f'<path d="{ring(pad, r, hair)}" {line}/>')
+        shape = f'<g transform="rotate({turn} {full / 2} {full / 2})">{shape}</g>'
+        edge = f'<rect x="{pad if left else r - hair}" width="{hair}" height="{drop}" y="{full}" {line}/>'
+        if top:  # tall enough to reach the lowered shadow's own corner centre
+            s.item(f"{prefix}-{name}", full, full + drop,
+                   f'<rect width="{full}" height="{full + drop}" fill="url(#{g})"/>{shape}'
+                   f'<rect x="{pad if left else 0}" y="{full}" width="{r}" height="{drop}" {fill}/>{edge}')
+        else:  # above that centre the shadow is still the straight side's
+            s.body.append(f'<linearGradient id="{g}s" gradientUnits="userSpaceOnUse" x1="{cx}" y1="0" '
+                          f'x2="{cx - reach if left else reach}" y2="0">{stops}</linearGradient>')
+            s.item(f"{prefix}-{name}", full, full, f'<rect width="{full}" height="{drop}" fill="url(#{g}s)"/>'
+                   f'<rect y="{drop}" width="{full}" height="{full - drop}" fill="url(#{g})"/>{shape}')
+    for name, x1, y1, x2, y2 in (("top", 0, full + drop, 0, full + drop - reach), ("bottom", 0, drop, 0, drop + reach),
+                                 ("left", full, 0, full - reach, 0), ("right", 0, 0, reach, 0)):
         g = f"d{s.x}"
-        s.body.append(f'<linearGradient id="{g}" gradientUnits="userSpaceOnUse" x1="0" y1="{full}" x2="0" y2="0">'
-                      f'{stops}</linearGradient>')
-        w, h = (8, full) if name in ("top", "bottom") else (full, 8)
-        move = {0: "", 90: f"translate({full},0) rotate(90)", 180: f"translate(8,{full}) rotate(180)",
-                270: "translate(0,8) rotate(270)"}[turn]
-        edge = f'<rect y="{pad}" width="8" height="1" {line}/>'
-        s.item(f"{prefix}-{name}", w, h, f'<g transform="{move}"><rect width="8" height="{full}" fill="url(#{g})"/>'
-               f'<rect y="{pad}" width="8" height="{r}" {fill}/>{edge}</g>')
+        s.body.append(f'<linearGradient id="{g}" gradientUnits="userSpaceOnUse" x1="{x1}" y1="{y1}" '
+                      f'x2="{x2}" y2="{y2}">{stops}</linearGradient>')
+        w, h = (full, 8) if x1 != x2 else (8, full + drop if name == "top" else full)
+        x, y = pad if name == "left" else 0, pad if name == "top" else 0
+        lx, ly = r - hair if name == "right" else x, r - hair if name == "bottom" else y
+        s.item(f"{prefix}-{name}", w, h, f'<rect width="{w}" height="{h}" fill="url(#{g})"/>'
+               f'<rect x="{x}" y="{y}" width="{8 if w == 8 else r}" height="{h - y if name == "top" else r if w == 8 else 8}" {fill}/>'
+               f'<rect x="{lx}" y="{ly}" width="{8 if w == 8 else hair}" height="{hair if w == 8 else 8}" {line}/>')
     s.item(prefix + "-center", 8, 8, f'<rect width="8" height="8" {fill}/>')
 
 
@@ -543,7 +622,7 @@ Theme={ID}{mode}
 name={ID}
 
 [kcminputrc][Mouse]
-cursorTheme={p['icons']}
+cursorTheme={ID}Cursors
 
 [Wallpaper]
 Image=Material3
@@ -576,11 +655,13 @@ if __name__ == "__main__":
     for mode, scheme in SCHEMES.items():
         p = scheme | roles(scheme["source"])
         check(mode, p)
-        write(f"color-schemes/{ID}{mode}.colors", color_scheme(mode, p["source"], p["on"]))
+        write(f"color-schemes/{ID}{mode}.colors", color_scheme(mode, p["source"], p["on"], p["surface"]))
+        write(f"konsole/{ID}{mode}.colorscheme", konsole_scheme(mode, p["source"]))
         decoration(mode, p)
         icon_theme(mode, p["icons"])
         look_and_feel(mode, p)
     plasma_style()
+    cursors.build(DIST / f"icons/{ID}Cursors", "#" + p["primary"])  # the light primary shows on both modes
     shutil.copytree(ROOT / "union", DIST / "union/styles")
-    shutil.copytree(ROOT / "wallpaper", DIST / "wallpapers", ignore=shutil.ignore_patterns("*.py"))
+    shutil.copytree(ROOT / "wallpaper", DIST / "wallpapers", ignore=shutil.ignore_patterns("*.py", "animated"))
     print("built", sum(f.is_file() for f in DIST.rglob("*")), "files in", DIST)

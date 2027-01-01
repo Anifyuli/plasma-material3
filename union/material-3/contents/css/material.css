@@ -229,6 +229,17 @@ itemdelegate, checkdelegate, radiodelegate, switchdelegate, swipedelegate, itemv
     }
     &:disabled { border: none; background-color: transparent; }
 }
+/* Breeze insets a row only while it is hovered or selected. System Settings places a row's switch by that
+   inset, so the row would grow under the pointer. Keep the same inset at all times. */
+itemdelegate, checkdelegate, radiodelegate, switchdelegate, swipedelegate {
+    &.inside-list.hover-enabled {
+        inset-top: var(--delegate-spacing);
+        inset-left: var(--delegate-spacing);
+        inset-right: var(--delegate-spacing);
+        inset-bottom: 0px;
+        &.last-in-list { inset-bottom: var(--delegate-spacing); }
+    }
+}
 
 /* ---- Menus, dialogs, tooltips ---- */
 menu, popup {
