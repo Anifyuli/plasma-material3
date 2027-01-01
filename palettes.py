@@ -42,6 +42,12 @@ PALETTES = {
     "pipboy": ("Pip-Boy",  # greens of the Fallout PipBoy terminal scheme; its red, yellow and a light version are ours
         "071009 000000 10221a 99ff99 4d9154 32cd32 4dffb8 ff7a59 e0b83a 59ff59 20755e c98f1e 009151",
         "eef7ea eef7ea dfecd9 0f2a14 47684c 1d7a2b 00705a a83a1c 7a6200 1f7a1f 20755e a86a00 007a46"),
+    "matcha": ("Matcha",  # Matcha Sea Dark, Matcha Sea, for KDE; darker text and accents where those are hard to read
+        "1b2224 222b2e 2b3639 d3dae3 9aa3ad 2eb398 5aa9e6 f0717d f2b14b 4fc27f 5adccf f67400 41ffd6",
+        "f7f7f7 f7f7f7 e9efed 303d41 5f6b6f 1a7f6b 1f66d1 bf0303 8a6400 006e28 a72bbd b35400 14786a"),
+    "nightowl": ("Night Owl",  # Night Owl, Light Owl
+        "011627 01111d 0b253a d6deeb 89a4bb 82aaff 7fdbca ef5350 ffeb95 22da6e c792ea f78c6c 21c7a8",
+        "fbfbfb fbfbfb f0f0f0 403f53 6a6a80 4876d6 288ed7 de3d3b daaa01 08916a 994cc3 c96765 0c969b"),
 }
 
 

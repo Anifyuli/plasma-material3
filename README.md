@@ -1,6 +1,6 @@
 # Material 3 for Plasma
 
-A KDE Plasma 6 theme in the style of Material 3 and ChromeOS, with a dark and a light mode and twelve
+A KDE Plasma 6 theme in the style of Material 3 and ChromeOS, with a dark and a light mode and fourteen
 colour palettes. Each palette has its own wallpaper, still and animated.
 
 | Dark | Light |
@@ -26,6 +26,8 @@ colour palettes. Each palette has its own wallpaper, still and animated.
 | `dracula` | Dracula | Alucard |
 | `ristretto` | Monokai Pro Ristretto | Monokai Pro Light |
 | `pipboy` | Fallout Pip-Boy | made for this theme |
+| `matcha` | Matcha Sea Dark | Matcha Sea |
+| `nightowl` | Night Owl | Light Owl |
 
 A few colours are shifted slightly from the originals, so that text always meets WCAG AA contrast.
 
@@ -190,7 +192,8 @@ GPL-3.0-or-later, see [LICENSE](LICENSE). Material from others:
   [Nord](https://github.com/nordtheme/nord), [Tokyo Night](https://github.com/folke/tokyonight.nvim),
   [Kanagawa](https://github.com/rebelot/kanagawa.nvim), [Rosé Pine](https://github.com/rose-pine/palette),
   [One Dark and One Light](https://github.com/atom/atom), [Synthwave '84](https://github.com/robb0wen/synthwave-vscode),
-  [Dracula](https://draculatheme.com/spec), [Monokai Pro](https://github.com/loctvl842/monokai-pro.nvim) and
+  [Dracula](https://draculatheme.com/spec), [Monokai Pro](https://github.com/loctvl842/monokai-pro.nvim),
+  [Matcha](https://github.com/vinceliuice/Matcha-kde), [Night Owl](https://github.com/sdras/night-owl-vscode-theme) and
   [Fallout PipBoy](https://github.com/rjcarneiro/windows-terminals/blob/master/themes/Fallout-PipBoy.md).
   Fallout and Pip-Boy are trademarks of Bethesda Softworks; this theme is not affiliated with them.
 - Union's Breeze CSS (BSD-2-Clause) is imported from your system. Papirus folders (GPL-3.0) are recoloured when the theme

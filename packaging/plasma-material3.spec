@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 Name:           plasma-material3
-Version:        1.5.0
+Version:        1.6.0
 Release:        1%{?dist}
 Summary:        Material 3 theme for KDE Plasma 6
 # The cursors come from Chromium, the accent-coloured folders from Papirus.
@@ -194,8 +194,13 @@ grep -q '^Inherits=Papirus' %{buildroot}%{_datadir}/icons/Material3Light/index.t
 %palette dracula Material3Dracula material3dracula
 %palette ristretto Material3Ristretto material3ristretto
 %palette pipboy Material3Pipboy material3pipboy
+%palette matcha Material3Matcha material3matcha
+%palette nightowl Material3Nightowl material3nightowl
 
 %changelog
+* Fri Jan 01 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.6.0-1
+- Add the Matcha and Night Owl palettes
+
 * Fri Jan 01 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.5.0-1
 - The window installs palettes, sets animated wallpapers and goes back to Breeze; also in Indonesian
 - Plasma Union is optional; without it applications keep the shapes of Breeze

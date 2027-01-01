@@ -7,7 +7,7 @@
 #   --login       install, then use the wallpaper in Plasma Login Manager (asks for sudo)
 #   --full        all four of the above
 #   --list        only print the palettes that can be used ("--list all": those not installed too)
-#   PALETTE       baseline gruvbox catppuccin nord tokyonight kanagawa rosepine onedark synthwave dracula ristretto pipboy
+#   PALETTE       baseline gruvbox catppuccin nord tokyonight kanagawa rosepine onedark synthwave dracula ristretto pipboy matcha nightowl
 #                 (default: the one in use, otherwise baseline; --apply and --full ask)
 #   still ...     the wallpaper (default: a new palette brings its own; "keep" leaves yours alone)
 # Installed from a package this is the command plasma-material3, which skips the install step.
