@@ -1,0 +1,294 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Material 3 on top of Union. No literal colours: everything derives from the colour scheme. */
+
+/* ---- Buttons: tonal pills; flat ones are text buttons ---- */
+button, roundbutton, delaybutton, combobox, toolbutton.raised {
+    border: none;
+    border-radius: 16px;
+    box-shadow: none;
+    background-color: var(--md-tonal);
+    color: var(--window-text-color);
+
+    &:hovered { border: none; background-color: var(--md-tonal-hover); }
+    &:checked { border: none; background-color: var(--md-primary); color: var(--md-on-primary); }
+    &:pressed { border: none; background-color: var(--md-tonal-press); color: var(--window-text-color); }
+    &:visual-focus { border: none; outline: var(--md-focus-ring); }
+    &:disabled { border: none; background-color: var(--md-disabled); color: var(--window-disabled-text-color); }
+}
+
+button, delaybutton { padding-left: 16px; padding-right: 16px; }
+button[display="icon-only"] { padding-left: 8px; padding-right: 8px; }
+
+toolbutton, button.flat, roundbutton.flat, combobox.flat {
+    border: none;
+    border-radius: 16px;
+    background: none;
+
+    &:hovered { border: none; background-color: var(--md-hover); }
+    &:checked { border: none; background-color: var(--md-tonal); }
+    &:pressed { border: none; background-color: var(--md-press); }
+    &:visual-focus { border: none; outline: var(--md-focus-ring); }
+    &:disabled { border: none; background: none; }
+}
+
+combobox { border-radius: 8px; padding-left: 12px; }
+
+/* ---- Text fields: outlined, primary when focused ---- */
+textfield, textarea, spinbox, searchfield, combobox.editable {
+    border: 1px solid var(--md-outline);
+    border-radius: 8px;
+
+    &:hovered { border: 1px solid var(--view-text-color); }
+    &:active-focus, &:visual-focus { border: 2px solid var(--md-primary); outline: none; }
+    &:disabled { border: 1px solid var(--md-outline-variant); }
+}
+searchfield { border-radius: 16px; }
+
+/* ---- Selection controls ---- */
+checkbox, checkdelegate, menuitem, radiobutton, radiodelegate {
+    & > indicator {
+        width: 18px;
+        height: 18px;
+        border: 2px solid var(--md-outline);
+        border-radius: 3px;
+        background-color: transparent;
+    }
+    &:hovered > indicator { border-color: var(--md-primary); }
+    &:checked > indicator { border-color: var(--md-primary); background-color: var(--md-primary); }
+    &:visual-focus > indicator { outline: 3px solid var(--md-press); }
+}
+checkbox, checkdelegate, menuitem {
+    &:checked > indicator { background-image: url("../images/check.svg") mask var(--md-on-primary); }
+    &.indeterminate > indicator {
+        border-color: var(--md-primary);
+        background-color: var(--md-primary);
+        background-image: url("../images/dash.svg") mask var(--md-on-primary);
+    }
+}
+radiobutton, radiodelegate, menuitem.exclusive {
+    & > indicator { border-radius: 9px; }
+    &:checked > indicator {
+        background-color: transparent;
+        background-image: url("../images/dot.svg") mask var(--md-primary);
+    }
+}
+
+/* Material's handle grows when switched on. Margins are written per side: Union drops the
+ * two-value shorthand here, which pins the handle to the track's edge. */
+switch, switchdelegate {
+    & > indicator {
+        width: 44px;
+        height: 24px;
+        border: 2px solid var(--md-outline);
+        border-radius: 12px;
+        background-color: var(--md-outline-variant);
+
+        & > handle {
+            width: 12px;
+            height: 12px;
+            margin-left: 6px;
+            margin-right: 6px;
+            border: none;
+            border-radius: 6px;
+            background-color: var(--md-outline);
+        }
+    }
+    &:hovered > indicator {
+        border-color: var(--md-primary);
+        & > handle { border: none; }
+    }
+    &:checked > indicator {
+        border-color: var(--md-primary);
+        background-color: var(--md-primary);
+        & > handle {
+            width: 16px;
+            height: 16px;
+            margin-left: 4px;
+            margin-right: 4px;
+            border: none;
+            border-radius: 8px;
+            background-color: var(--md-on-primary);
+        }
+    }
+    &:disabled > indicator {
+        border-color: var(--md-outline-variant);
+        background-color: var(--md-disabled);
+        & > handle { border: none; background-color: var(--md-outline-variant); }
+    }
+    &:checked:disabled > indicator {
+        border-color: var(--md-outline-variant);
+        background-color: var(--md-outline-variant);
+        & > handle { border: none; background-color: var(--window-background-color); }
+    }
+    &:visual-focus > indicator { outline: 3px solid var(--md-press); }
+    &:visual-focus > indicator > handle { outline: none; }
+}
+
+/* ---- Progress, sliders, scrollbars ---- */
+/* 4dp bar without a percentage, as in Material 3. Union reserves no space for that text, so
+ * wherever it is placed it covers either the bar or a neighbouring label. */
+progressbar {
+    border: none;
+    border-radius: 2px;
+    inset: 0px;
+    padding: 0px;
+    color: transparent;
+    background-color: var(--md-track);
+    &.horizontal { height: 4px; }
+    &:disabled { color: transparent; }
+    &.vertical { width: 4px; }
+    & > track, & > chunk { border: none; border-radius: 2px; background-color: var(--md-primary); }
+}
+
+/* Thick track with a slim bar handle */
+slider, rangeslider {
+    border: none;
+    border-radius: 8px;
+    background-color: var(--md-track);
+    &.horizontal { height: 16px; }
+    &.vertical { width: 16px; }
+    & > fill { border: none; border-radius: 8px; background-color: var(--md-primary); }
+    & > handle {
+        border: none;
+        border-radius: 3px;
+        box-shadow: none;
+        background-color: var(--window-text-color);
+    }
+    &.horizontal > handle { width: 6px; height: 28px; }
+    &.vertical > handle { width: 28px; height: 6px; }
+    &:disabled > handle { background-color: var(--md-outline); }
+}
+slider:pressed > handle { background-color: var(--window-text-color); }
+slider:visual-focus > handle, rangeslider > handle:active-focus { outline: 3px solid var(--md-press); }
+
+scrollbar {
+    border: none;
+    &.horizontal { border-top: none; }
+    &.vertical { border-left: none; }
+    & > handle {
+        border: none;
+        background-color: var(--md-outline-variant);
+        &:hovered { border: none; background-color: var(--md-outline); }
+        &:pressed { border: none; background-color: var(--md-primary); }
+    }
+}
+
+/* ---- Tabs: flat, with a primary indicator ---- */
+tabbutton {
+    height: 28px;
+    border-radius: 0px;
+    background-color: transparent;
+    color: var(--window-text-color);
+
+    &:hovered { background-color: var(--md-hover); color: var(--window-text-color); }
+    &:pressed { background-color: var(--md-press); }
+    &:disabled { background-color: transparent; }
+
+    &[direction="top"] { border-bottom: 1px solid var(--md-outline-variant); }
+    &[direction="bottom"] { border-top: 1px solid var(--md-outline-variant); }
+    &[direction="left"] { border-right: 1px solid var(--md-outline-variant); border-left: none; }
+    &[direction="right"] { border-left: 1px solid var(--md-outline-variant); border-right: none; }
+
+    &:checked, &:highlighted {
+        border: none;
+        border-radius: 0px;
+        background-color: transparent;
+        color: var(--md-primary);
+        &[direction="top"] { border-top: none; border-bottom: 3px solid var(--md-primary); border-top-left-radius: 0px; border-top-right-radius: 0px; }
+        &[direction="bottom"] { border-bottom: none; border-top: 3px solid var(--md-primary); border-bottom-left-radius: 0px; border-bottom-right-radius: 0px; }
+        &[direction="left"] { border-left: none; border-right: 3px solid var(--md-primary); border-top-left-radius: 0px; border-bottom-left-radius: 0px; }
+        &[direction="right"] { border-right: none; border-left: 3px solid var(--md-primary); border-top-right-radius: 0px; border-bottom-right-radius: 0px; }
+    }
+}
+
+/* QtQuick tab bars carry the .immutable hint, which Breeze boxes in */
+tabbar.immutable { background-color: transparent; }
+tabbutton.immutable {
+    border: none;
+    background-color: transparent;
+    &:hovered { background-color: var(--md-hover); }
+    &[direction="top"], &[direction="bottom"], &[direction="left"], &[direction="right"] { border: none; }
+    &:checked {
+        background-color: transparent;
+        color: var(--md-primary);
+        &[direction="top"] { border-top: none; border-bottom: 3px solid var(--md-primary); }
+        &[direction="bottom"] { border-bottom: none; border-top: 3px solid var(--md-primary); }
+        &[direction="left"] { border-left: none; border-right: 3px solid var(--md-primary); }
+        &[direction="right"] { border-right: none; border-left: 3px solid var(--md-primary); }
+    }
+}
+
+/* ---- Lists ---- */
+itemdelegate, checkdelegate, radiodelegate, switchdelegate, swipedelegate, itemviewitem {
+    &:hovered { border: none; background-color: var(--md-hover); }
+    &:active-focus { border: none; outline: none; background-color: var(--md-press); }
+    &:pressed, &:highlighted {
+        border: none;
+        background-color: var(--md-tonal);
+        color: var(--window-text-color);
+    }
+    &:disabled { border: none; background-color: transparent; }
+}
+
+/* ---- Menus, dialogs, tooltips ---- */
+menu, popup {
+    border: 1px solid var(--md-outline-variant);
+    border-radius: 12px;
+    background-color: mix(var(--window-background-color), var(--window-text-color), 0.05);
+}
+menuitem, menubaritem {
+    &:hovered, &.with-submenu:highlighted, &:highlighted { border: none; background-color: var(--md-press); }
+    &:pressed { border: none; background-color: var(--md-tonal-press); color: var(--window-text-color); }
+    &:disabled { border: none; background: none; }
+}
+popup.combobox {
+    border-radius: 12px;
+    background-color: mix(var(--window-background-color), var(--window-text-color), 0.05);
+    itemviewitem:highlight, itemdelegate:highlight {
+        border: none;
+        background-color: var(--md-tonal);
+    }
+}
+dialog { border-radius: 24px; padding: 16px; background-color: var(--window-background-color); color: var(--window-text-color); }
+tooltip { border: none; border-radius: 6px; }
+
+/* ---- Containers ---- */
+frame, groupbox { border: 1px solid var(--md-outline-variant); border-radius: 12px; }
+
+/* ---- Spacing: Material's 4/8dp grid ---- */
+checkbox, radiobutton, switch { spacing: 8px; }
+/* 32px rows, as dense as Breeze; written per side because Union misreads two-value shorthands */
+menuitem {
+    spacing: 12px;
+    height: 24px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    padding-left: 12px;
+    padding-right: 12px;
+}
+dialogbuttonbox { spacing: 8px; padding: 16px; }
+
+/* ---- Dividers: 1dp outline-variant, inset from the edges; pill-shaped drag handles ---- */
+toolseparator {
+    background-color: var(--md-outline-variant);
+    &.horizontal { height: 1px; inset: 0px 8px; }
+    &.vertical { width: 1px; inset: 8px 0px; }
+    toolbar.header &, applicationheader & { background-color: var(--md-outline-variant); }
+}
+menuseparator {
+    height: 1px;
+    background-color: var(--md-outline-variant);
+    inset-top: 4px;
+    inset-bottom: 4px;
+    inset-left: 12px;
+    inset-right: 12px;
+    &.with-title { background-color: transparent; border-bottom: none; color: var(--md-primary); }
+}
+splitter { background-color: var(--md-outline-variant); }
+splitview handle { background-color: var(--md-outline-variant); }
+toolbar {
+    &.header { border-bottom: 1px solid var(--md-outline-variant); }
+    &.footer { border-top: 1px solid var(--md-outline-variant); }
+    & > separator { background-color: var(--md-outline-variant); }
+    & > handle { border: none; border-radius: 2px; background-color: var(--md-outline); }
+}

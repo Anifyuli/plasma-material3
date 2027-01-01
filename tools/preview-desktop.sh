@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Screenshot a whole desktop with the built theme, in a virtual session that never touches yours.
+# Usage: tools/preview-desktop.sh dark|light out.png [client command]    (run ./build.py first)
+set -euo pipefail
+mode=${1^} out=$(realpath -m "$2")
+client=${3:-"python3 '$(realpath "$(dirname "$0")")/window.py'"}
+dist=$(realpath "$(dirname "$0")/../dist")
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp"/{config,cache,data}
+mkdir -m 700 "$tmp/run"
+pkg=com.anifyuli.material3${mode,,}.desktop
+{ cat "$dist/color-schemes/Material3$mode.colors"
+  printf '\n[KDE]\nwidgetStyle=Union\nunionStyle=material-3\nLookAndFeelPackage=%s\n[Icons]\nTheme=Material3%s\n' "$pkg" "$mode"
+} >"$tmp/config/kdeglobals"
+printf '[org.kde.kdecoration2]\nlibrary=org.kde.kwin.aurorae\ntheme=__aurorae__svg__Material3%s\n' "$mode" >"$tmp/config/kwinrc"
+printf '[Theme]\nname=Material3\n' >"$tmp/config/plasmarc"
+printf '[General]\nLastSeenVersion=99.0.0\n' >"$tmp/config/plasma-welcomerc"
+cat >"$tmp/session.sh" <<I
+dbus-update-activation-environment --all
+plasmashell --no-respawn & shell=\$!
+sleep 7
+plasma-apply-wallpaperimage "$dist/wallpapers/Material3"
+$client & client=\$!
+sleep 5
+timeout 15 spectacle -b -n -f -o "$out"
+kill \$client \$shell
+I
+env -u WAYLAND_DISPLAY -u DISPLAY HOME="$tmp" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" \
+    XDG_DATA_HOME="$tmp/data" XDG_RUNTIME_DIR="$tmp/run" XDG_DATA_DIRS="$dist:${ICONS_DIR:+$ICONS_DIR:}/usr/share" \
+    XDG_CURRENT_DESKTOP=KDE KDE_FULL_SESSION=true KDE_SESSION_VERSION=6 KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 \
+    UNION_STYLE_NAME=material-3 UNION_DISABLE_STYLE_CACHE=1 QT_QPA_PLATFORM= \
+    timeout 50 dbus-run-session kwin_wayland --virtual --no-lockscreen --width 1280 --height 720 \
+    --socket "preview-${mode,,}" --exit-with-session "bash $tmp/session.sh" >"${LOG:-/dev/null}" 2>&1 || true
+[[ -s $out ]] && echo "wrote $out"

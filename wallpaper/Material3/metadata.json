@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Id": "Material3",
+        "Name": "Material 3",
+        "License": "GPL-3.0-or-later",
+        "Authors": [
+            {
+                "Name": "anifyuli"
+            }
+        ]
+    }
+}

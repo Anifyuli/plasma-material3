@@ -1,0 +1,41 @@
+/* Material 3 shapes for GTK 3 and 4. Colours are not set here: kde-gtk-config already
+ * exports the active colour scheme to the Breeze GTK theme. */
+button { border-radius: 16px; }
+button.titlebutton, windowcontrols button, spinbutton button { border-radius: 999px; }
+entry, spinbutton, textview.frame { border-radius: 8px; }
+entry.search { border-radius: 16px; }
+.linked > button:not(:first-child):not(:last-child) { border-radius: 0; }
+.linked:not(.vertical) > button:first-child:not(:last-child) { border-radius: 16px 0 0 16px; }
+.linked:not(.vertical) > button:last-child:not(:first-child) { border-radius: 0 16px 16px 0; }
+menu, popover.background > contents { border-radius: 12px; }
+progressbar trough, progressbar progress { min-height: 4px; border-radius: 2px; }
+tooltip, tooltip.background { border-radius: 6px; }
+
+/* Window buttons of apps that draw their own title bar (Firefox, GNOME apps). KDE exports Breeze's
+ * shapes for them because it cannot read Aurorae's. The icons take the title bar's text colour.
+ * :not(.m3) only raises the specificity above the exported rules. */
+headerbar button.titlebutton:not(.m3),
+.titlebar button.titlebutton:not(.m3) {
+    min-width: 24px;
+    min-height: 24px;
+    padding: 0;
+    margin: 0 2px;
+    border: none;
+    box-shadow: none;
+    background-color: transparent;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 16px 16px;
+}
+headerbar button.titlebutton:not(.m3):hover,
+.titlebar button.titlebutton:not(.m3):hover { background-color: alpha(currentColor, 0.14); }
+headerbar button.titlebutton:not(.m3):active,
+.titlebar button.titlebutton:not(.m3):active { background-color: alpha(currentColor, 0.28); }
+headerbar button.titlebutton.minimize:not(.m3):not(.m3),
+.titlebar button.titlebutton.minimize:not(.m3):not(.m3) { background-image: -gtk-recolor(url("material-3/window-minimize-symbolic.svg")); }
+headerbar button.titlebutton.maximize:not(.m3):not(.m3),
+.titlebar button.titlebutton.maximize:not(.m3):not(.m3) { background-image: -gtk-recolor(url("material-3/window-maximize-symbolic.svg")); }
+.maximized headerbar button.titlebutton.maximize:not(.m3):not(.m3),
+.maximized .titlebar button.titlebutton.maximize:not(.m3):not(.m3) { background-image: -gtk-recolor(url("material-3/window-restore-symbolic.svg")); }
+headerbar button.titlebutton.close:not(.m3):not(.m3),
+.titlebar button.titlebutton.close:not(.m3):not(.m3) { background-image: -gtk-recolor(url("material-3/window-close-symbolic.svg")); }

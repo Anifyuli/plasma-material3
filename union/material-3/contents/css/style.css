@@ -1,0 +1,5 @@
+/* Breeze supplies metrics and layout for every element; material.css restyles it.
+ * install.sh rewrites this path if Union lives outside /usr/share. */
+@import "tokens.css";
+@import "/usr/share/union/styles/breeze/contents/css/style.css";
+@import "material.css";

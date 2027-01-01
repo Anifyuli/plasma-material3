@@ -1,0 +1,38 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Design tokens. In Union the FIRST definition of a variable wins (unlike web CSS), so this file
+ * must be imported before Breeze for its overrides to count. Variables also resolve while parsing,
+ * so a token may only refer to ones defined above it, never to Breeze's. */
+
+:root {
+    --window-text-color: custom-color("kcolorscheme", "active", "window", "foreground", "text");
+    --window-background-color: custom-color("kcolorscheme", "active", "window", "background", "normal");
+    --view-text-color: custom-color("kcolorscheme", "active", "view", "foreground", "text");
+    --view-background-color: custom-color("kcolorscheme", "active", "view", "background", "normal");
+
+    --corner-radius: 8px;
+
+    /* Selection colours are often too pale for controls. The focus colour pulled towards the text
+     * colour contrasts with the background in light and dark alike. build.py mirrors this mix. */
+    --highlight-color: mix(custom-color("kcolorscheme", "active", "window", "decoration", "focus"), var(--window-text-color), 0.25);
+    --highlight-text-color: var(--view-background-color);
+
+    --md-primary: var(--highlight-color);
+    --md-on-primary: var(--highlight-text-color);
+    --md-tonal: mix(var(--window-background-color), var(--highlight-color), 0.28);
+    --md-tonal-hover: mix(var(--window-background-color), var(--highlight-color), 0.38);
+    --md-tonal-press: mix(var(--window-background-color), var(--highlight-color), 0.50);
+    --md-hover: modify-color(var(--highlight-color) set-alpha 0.12);
+    --md-press: modify-color(var(--highlight-color) set-alpha 0.26);
+    --md-outline: mix(var(--window-background-color), var(--window-text-color), 0.55);
+    --md-outline-variant: mix(var(--window-background-color), var(--window-text-color), 0.16);
+    --md-track: mix(var(--window-background-color), var(--highlight-color), 0.28);
+    --md-disabled: mix(var(--window-background-color), var(--window-text-color), 0.10);
+    --md-focus-ring: 2px solid var(--highlight-color);
+
+    /* Material's 4/8dp spacing grid */
+    --minimal-spacing: 4px;
+    --small-spacing: 4px;
+    --medium-spacing: 8px;
+    --large-spacing: 12px;
+    --button-spacing: 8px;
+}
