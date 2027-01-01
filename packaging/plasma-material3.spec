@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 Name:           plasma-material3
 Version:        1.0.0
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Material 3 theme for KDE Plasma 6
 # The cursors come from Chromium, the accent-coloured folders from Papirus.
 License:        GPL-3.0-or-later AND BSD-3-Clause AND GPL-3.0-only
@@ -37,8 +37,8 @@ Recommends:     breeze-gtk-gtk3
 Recommends:     breeze-gtk-gtk4
 Recommends:     kde-gtk-config
 %endif
-# The folder icons link into it.
-Requires:       papirus-icon-theme
+# Most folder icons link into it; without it KDE falls back to Breeze.
+Recommends:     papirus-icon-theme
 
 %description
 Light and dark Global Themes in the style of Material 3 and ChromeOS with a
@@ -98,5 +98,8 @@ grep -q '^Inherits=Papirus' %{buildroot}%{_datadir}/icons/Material3Light/index.t
 %{_datadir}/wallpapers/Material3*/
 
 %changelog
+* Fri Jan 01 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.0.0-2
+- Make Papirus optional
+
 * Fri Jan 01 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.0.0-1
 - First package
