@@ -260,7 +260,8 @@ def plasma_style():
     s = sheet("widgets/button")
     # Radius 8 at most: Plasma also draws 16px checkboxes with these frames, and larger corners overlap.
     # Outlined, or an unticked checkbox (it uses this frame) is invisible on the window colour.
-    s.frame("normal", 8, c("ButtonBackground"), (6, 14, 6, 14), edge=c("Text", .3))
+    # The lock screen forces its unlock button square: wider side margins squeeze the icon to a few pixels.
+    s.frame("normal", 8, c("ButtonBackground"), 6, edge=c("Text", .3))
     # Plasma grows the hover and focus frames outwards by their margins, so these must be 0.
     s.frame("hover", 8, c("Highlight", .16), 0)
     s.frame("focus", 8, c("Highlight", 0), 0, edge=primary, line=2)
@@ -663,5 +664,5 @@ if __name__ == "__main__":
     plasma_style()
     cursors.build(DIST / f"icons/{ID}Cursors", "#" + p["primary"])  # the light primary shows on both modes
     shutil.copytree(ROOT / "union", DIST / "union/styles")
-    shutil.copytree(ROOT / "wallpaper", DIST / "wallpapers", ignore=shutil.ignore_patterns("*.py", "animated"))
+    shutil.copytree(ROOT / "wallpaper", DIST / "wallpapers", ignore=shutil.ignore_patterns("*.py"))
     print("built", sum(f.is_file() for f in DIST.rglob("*")), "files in", DIST)
