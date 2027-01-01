@@ -21,7 +21,7 @@ paths=(
     aurorae/themes/Material3{Dark,Light}
     icons/Material3{Dark,Light,Cursors}
     union/styles/material-3
-    wallpapers/Material3
+    wallpapers/Material3{,Animated}
 )
 usage() { sed -n 2,7p "$0"; exit 2; }
 has_icons() {

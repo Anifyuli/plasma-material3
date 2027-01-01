@@ -45,8 +45,9 @@ Butuh `plasma-union`, `aurorae`, dan Python 3. Dibuat dan diuji pada Plasma 6.8.
 - **Kursor:** pointer ChromeOS asli dari Chromium. Aplikasi X11 butuh PyQt6 (dengan QtSvg) saat memasang;
   tanpa itu mereka memakai kursor Breeze.
 - **Panel bening:** kalau efek Blur KWin mati, panel tetap bening tetapi tanpa blur.
-- **Wallpaper bergerak:** `wallpaper/animated/Material3-{Dark,Light}.gif`, pilih lewat pengaturan wallpaper.
-  Plasma menjedanya saat ada jendela dimaksimalkan. Tidak ikut berganti gelap/terang, dan terus memakai CPU.
+- **Wallpaper:** "Material 3" (diam) dan "Material 3 (animated)". Keduanya berganti gelap/terang mengikuti tema.
+  Yang bergerak dijeda Plasma saat ada jendela dimaksimalkan, selebihnya terus memakai CPU. Di pengaturan
+  wallpaper, biarkan "Switch dynamic wallpapers" pada pilihan pertama; "day-night cycle" membuatnya diam.
 
 ## Isi
 

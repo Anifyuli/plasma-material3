@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Id": "Material3Animated",
+        "Name": "Material 3 (animated)",
+        "License": "GPL-3.0-or-later",
+        "Authors": [
+            {
+                "Name": "anifyuli"
+            }
+        ]
+    }
+}

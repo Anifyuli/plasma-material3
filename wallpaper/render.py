@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Draw the wallpaper package (needs PyQt6). Only rerun after changing colours or shapes.
 
-Usage: wallpaper/render.py            the package
-       wallpaper/render.py gif DIR    animated Material3-Dark.gif and Material3-Light.gif (needs ffmpeg)
+Usage: wallpaper/render.py        the still package, Material3
+       wallpaper/render.py gif    the moving one, Material3Animated (needs ffmpeg)
 """
 import json
 import math
@@ -16,7 +16,8 @@ from PyQt6.QtCore import QPointF, QRectF, Qt  # noqa: E402
 from PyQt6.QtGui import QColor, QGuiApplication, QImage, QPainter, QPainterPath, QPolygonF, QTransform  # noqa: E402
 
 app = QGuiApplication([])
-pkg = Path(__file__).parent / "Material3"
+moving = sys.argv[1:2] == ["gif"]
+pkg = Path(__file__).parent / ("Material3Animated" if moving else "Material3")
 
 # Flat shapes, no shadows or gradients. Where two shapes overlap, the overlap gets its own colour,
 # named upper_lower.
@@ -92,16 +93,14 @@ def gif(art, out, w=1920, h=1080, seconds=10, fps=20):
     assert ffmpeg.wait() == 0, "ffmpeg failed"
 
 
-if sys.argv[1:2] == ["gif"]:
-    for mode in ART:
-        gif(ART[mode], Path(sys.argv[2]) / f"Material3-{mode}.gif")
-    sys.exit()
-
 for mode, folder in (("Light", "images"), ("Dark", "images_dark")):
     out = pkg / "contents" / folder
     out.mkdir(parents=True, exist_ok=True)
+    if moving:
+        gif(ART[mode], out / "1920x1080.gif")
+        continue
     for w, h in ((1920, 1080), (3840, 2160)):
         draw(ART[mode], w, h).save(str(out / f"{w}x{h}.png"))
 (pkg / "metadata.json").write_text(json.dumps({"KPlugin": {
-    "Id": "Material3", "Name": "Material 3", "License": "GPL-3.0-or-later",
+    "Id": pkg.name, "Name": "Material 3 (animated)" if moving else "Material 3", "License": "GPL-3.0-or-later",
     "Authors": [{"Name": "anifyuli"}]}}, indent=4) + "\n")
