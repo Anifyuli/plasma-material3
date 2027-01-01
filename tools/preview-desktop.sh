@@ -3,7 +3,7 @@
 # Screenshot a whole desktop with the built theme, in a virtual session that never touches yours.
 # Usage: [PALETTE=nord] tools/preview-desktop.sh dark|light out.png [client command]    (run ./install.sh or ./build.py first)
 set -euo pipefail
-id=Material3; [[ ${PALETTE:-gruvbox} == gruvbox ]] || id+=${PALETTE^}
+id=Material3; [[ ${PALETTE:=baseline} == gruvbox ]] || id+=${PALETTE^}
 mode=${1^} out=$(realpath -m "$2")
 client=${3:-'dolphin "$HOME"'}
 dist=$(realpath "$(dirname "$0")/../dist")

@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Usage: ./install.sh [--apply | --gtk | --lockscreen | --login | --remove] [auto|dark|light] [PALETTE|all]
+# Usage: ./install.sh [--apply | --gtk | --lockscreen | --login | --full | --remove] [auto|dark|light] [PALETTE|all]
 #   --apply       install, then switch to the theme (auto, the default: light by day, dark by night)
 #   --gtk         install, then style GTK 3, GTK 4 and libadwaita apps too
 #   --lockscreen  install, then use the wallpaper on the lock screen
 #   --login       install, then use the wallpaper in Plasma Login Manager (asks for sudo)
-#   PALETTE       gruvbox baseline catppuccin nord tokyonight kanagawa rosepine onedark synthwave dracula ristretto
-#                 (default: the one in use, otherwise gruvbox)
+#   --full        all four of the above
+#   PALETTE       baseline gruvbox catppuccin nord tokyonight kanagawa rosepine onedark synthwave dracula ristretto pipboy
+#                 (default: the one in use, otherwise baseline; --apply and --full ask)
 # Installed from a package this is the command plasma-material3, which skips the install step.
 # ICONS=Papirus ./install.sh ... uses another installed icon theme (default: Papirus if installed, then PlasmaGroovbx, then Breeze).
 set -euo pipefail
@@ -29,14 +30,30 @@ for arg in "${@:2}"; do
 done
 # Gruvbox came first and keeps the plain ids.
 id() { [[ $1 == gruvbox ]] && echo Material3 || echo "Material3${1^}"; }
+# Palettes that can be used: every one from source, the installed packages otherwise.
+ready=()
+for p in "${all[@]}"; do
+    i=$(id "$p")
+    [[ $packaged && ! -d $data/plasma/look-and-feel/com.anifyuli.${i,,}dark.desktop ]] || ready+=("$p")
+done
+chosen=$palette used=
 if [[ ! $palette ]]; then
-    chosen= palette=gruvbox
-    used=$(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null || true)
-    for p in "${all[@]}"; do [[ $used != "$(id "$p")"@(Dark|Light) ]] || palette=$p; done
-else
-    chosen=1
+    scheme=$(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null || true)
+    for p in "${ready[@]}"; do [[ $scheme != "$(id "$p")"@(Dark|Light) ]] || used=$p; done
+    palette=${used:-${ready[0]:-baseline}}
+    if [[ ${1:-} == --apply || ${1:-} == --full ]] && [[ -t 0 && -t 1 && ${#ready[@]} -gt 1 ]]; then
+        echo "Palettes:"
+        for n in "${!ready[@]}"; do printf '%4d  %s\n' $((n + 1)) "${ready[n]}"; done
+        while read -rp "Number or name [$palette]: " answer || exit 1; do
+            [[ $answer ]] || answer=$palette
+            [[ ! $answer =~ ^[1-9][0-9]?$ ]] || answer=${ready[answer - 1]:-}
+            [[ ! $answer || " ${ready[*]} " != *" $answer "* ]] || break
+        done
+        palette=$answer
+        [[ $palette == "$used" ]] || chosen=$palette  # keeping the same palette keeps your wallpaper
+    fi
 fi
-[[ $palette == all ]] && { palettes=("${all[@]}"); palette=gruvbox; } || palettes=("$palette")
+[[ $palette == all ]] && { palettes=("${all[@]}"); palette=baseline; } || palettes=("$palette")
 [[ ${1:-} != --remove ]] || palettes=("${all[@]}")
 own=$(id "$palette") pkg=com.anifyuli.$(id "$palette" | tr '[:upper:]' '[:lower:]')
 
@@ -56,7 +73,8 @@ for p in "${palettes[@]}"; do
         wallpapers/"$i"{,Animated}
     )
 done
-usage() { sed -n 3,11p "$0"; exit 2; }
+want() { [[ $1 == "$action" || $action == --full ]]; }
+usage() { sed -n 3,12p "$0"; exit 2; }
 has_icons() {
     local d
     for d in "$data" "$HOME/.local/share" /usr/local/share /usr/share; do
@@ -79,8 +97,9 @@ launcher_icon() {
 }
 
 [[ ! $packaged || $1 ]] || usage
+action=$1
 case "${1:-}" in
-"" | --apply | --gtk | --lockscreen | --login) ;;
+"" | --apply | --gtk | --lockscreen | --login | --full) ;;
 --remove)
     if [[ $(kreadconfig6 --file kdeglobals --group KDE --key unionStyle) == material-3 ]]; then
         plasma-apply-lookandfeel -a org.kde.breezedark.desktop
@@ -170,7 +189,7 @@ dbus-send --session --type=signal /KIconLoader org.kde.KIconLoader.iconChanged i
 echo "Installed to $data"
 fi
 
-if [[ ${1:-} == --apply ]]; then
+if want --apply; then
     # Global Themes cannot carry unionStyle, so set it here.
     kwriteconfig6 --notify --file kdeglobals --group KDE --key unionStyle material-3
     if [[ $mode == auto ]]; then
@@ -194,7 +213,7 @@ if [[ ${1:-} == --apply ]]; then
     fi
 fi
 
-if [[ ${1:-} == --gtk ]]; then
+if want --gtk; then
     for v in 3.0 4.0; do
         mkdir -p "$config/gtk-$v"
         cp gtk/material-3.css "$config/gtk-$v/"
@@ -207,14 +226,14 @@ if [[ ${1:-} == --gtk ]]; then
     echo "GTK style added. Restart GTK applications."
 fi
 
-if [[ ${1:-} == --lockscreen ]]; then
+if want --lockscreen; then
     for key in Image PreviewImage; do
         kwriteconfig6 --file kscreenlockerrc "${image[@]}" $key "file://$data/wallpapers/$own/"
     done
     echo "Lock screen wallpaper set."
 fi
 
-if [[ ${1:-} == --login ]]; then
+if want --login; then
     conf=/etc/plasmalogin.conf
     [[ -f $conf ]] || { echo "Plasma Login Manager is not installed." >&2; exit 1; }
     # The greeter runs as its own user and cannot read your home directory.

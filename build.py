@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Generate every palette-derived part of Material 3 into dist/.
 
-Usage: ./build.py [PALETTE...|all]     (default: gruvbox; names in palettes.py. Union's style is hand-written.)
+Usage: ./build.py [PALETTE...|all]     (default: baseline; names in palettes.py. Union's style is hand-written.)
 Only the wallpapers of the other palettes need more than the standard library: PyQt6 and ffmpeg.
 """
 import configparser
@@ -646,7 +646,7 @@ def check(name, mode, p):
 
 
 def wallpapers(name):
-    if name == "gruvbox":  # drawn once and kept in the repository
+    if name == "baseline":  # drawn once and kept in the repository
         shutil.copytree(ROOT / "wallpaper", DIST / "wallpapers", ignore=shutil.ignore_patterns("*.py", "__pycache__"),
                         dirs_exist_ok=True)
         return
@@ -655,7 +655,7 @@ def wallpapers(name):
 
 
 if __name__ == "__main__":
-    names = sys.argv[1:] or ["gruvbox"]
+    names = sys.argv[1:] or ["baseline"]
     names = list(PALETTES) if names == ["all"] else names
     assert set(names) <= set(PALETTES), f"palettes: {', '.join(PALETTES)}"
     shutil.rmtree(DIST, ignore_errors=True)

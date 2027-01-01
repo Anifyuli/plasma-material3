@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 Name:           plasma-material3
-Version:        1.2.0
+Version:        1.3.0
 Release:        1%{?dist}
 Summary:        Material 3 theme for KDE Plasma 6
 # The cursors come from Chromium, the accent-coloured folders from Papirus.
@@ -42,13 +42,13 @@ Recommends:     kde-gtk-config
 # Most folder icons link into it; without it KDE falls back to Breeze.
 Recommends:     papirus-icon-theme
 # The colours: each palette is a package of its own, and at least one is needed.
-Recommends:     %{name}-gruvbox
+Recommends:     %{name}-baseline
 
 %description
 Light and dark Global Themes in the style of Material 3 and ChromeOS. This
 package has what all palettes share: application style for Union, Plasma style,
 icons, a ChromeOS-like panel layout and the plasma-material3 command. The
-palettes, each with its own wallpaper, are in %{name}-gruvbox,
+palettes, each with its own wallpaper, are in %{name}-baseline,
 %{name}-nord and so on.
 
 Run "plasma-material3 --apply" to switch to it, and "plasma-material3 --gtk"
@@ -140,8 +140,15 @@ grep -q '^Inherits=Papirus' %{buildroot}%{_datadir}/icons/Material3Light/index.t
 %palette synthwave Material3Synthwave material3synthwave
 %palette dracula Material3Dracula material3dracula
 %palette ristretto Material3Ristretto material3ristretto
+%palette pipboy Material3Pipboy material3pipboy
 
 %changelog
+* Fri Jan 01 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.3.0-1
+- Add the Pip-Boy palette; Baseline is the default now
+- Ask for the palette when applying the theme
+- Animated wallpapers in 4K too, and smaller ones in 1080p
+- Add plasma-material3 --full, which applies every part of the theme
+
 * Fri Jan 01 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.2.0-1
 - Tonal capsule buttons in notifications, popups and the lock screen
 

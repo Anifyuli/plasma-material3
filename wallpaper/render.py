@@ -4,7 +4,7 @@
 
 Usage: wallpaper/render.py PALETTE OUT_DIR        the still package
        wallpaper/render.py PALETTE OUT_DIR gif    the moving one, ...Animated (needs ffmpeg)
-build.py runs it for every palette but Gruvbox, whose packages are kept here: for that one, rerun it by hand
+build.py runs it for every palette but Baseline, whose packages are kept here: for that one, rerun it by hand
 with OUT_DIR wallpaper after changing colours or shapes.
 """
 import json
@@ -12,6 +12,7 @@ import math
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
@@ -79,27 +80,34 @@ def draw(art, w, h, t=0):
     return img
 
 
-def gif(art, out, w=1920, h=1080, seconds=10, fps=20):
+def gif(art, out, w, h, seconds=10, fps=12.5):  # slow shapes: more frames only cost space and CPU
     """Flat colours suit GIF: no dithering, and only what moved is stored per frame."""
-    ffmpeg = subprocess.Popen(
-        ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", f"{w}x{h}", "-r", str(fps), "-i", "-",
-         "-filter_complex", "split[a][b];[a]palettegen=max_colors=64:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle",
-         "-loop", "0", str(out)], stdin=subprocess.PIPE)
-    for n in range(seconds * fps):
-        frame = draw(art, w, h, n / (seconds * fps))  # named, or its pixels are freed before they are read
-        ffmpeg.stdin.write(frame.constBits().asstring(w * h * 4))
-    ffmpeg.stdin.close()
-    assert ffmpeg.wait() == 0, "ffmpeg failed"
+    count = round(seconds * fps)
+
+    def ffmpeg(w, h, frames, *args):
+        run = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", f"{w}x{h}",
+                                "-r", str(fps), "-i", "-", *args], stdin=subprocess.PIPE)
+        for n in frames:
+            frame = draw(art, w, h, n / count)  # named, or its pixels are freed before they are read
+            run.stdin.write(frame.constBits().asstring(w * h * 4))
+        run.stdin.close()
+        assert run.wait() == 0, "ffmpeg failed"
+
+    # The colours first, from a few small frames: doing both in one go would keep every frame in memory.
+    with tempfile.TemporaryDirectory() as tmp:
+        ffmpeg(960, 540, range(0, count, 20), "-vf", "palettegen=max_colors=32:stats_mode=full", "-update", "1", tmp + "/p.png")
+        ffmpeg(w, h, range(count), "-i", tmp + "/p.png",
+               "-filter_complex", "paletteuse=dither=none:diff_mode=rectangle", "-loop", "0", str(out))
 
 
 for mode, folder in (("Light", "images"), ("Dark", "images_dark")):
     out = pkg / "contents" / folder
     out.mkdir(parents=True, exist_ok=True)
-    if moving:
-        gif(art(palette, mode), out / "1920x1080.gif")
-        continue
-    for w, h in ((1920, 1080), (3840, 2160)):
-        draw(art(palette, mode), w, h).save(str(out / f"{w}x{h}.png"))
+    for w, h in ((1920, 1080), (3840, 2160)):  # Plasma picks the one that suits the screen; 4K takes 4 times the CPU
+        if moving:
+            gif(art(palette, mode), out / f"{w}x{h}.gif", w, h)
+        else:
+            draw(art(palette, mode), w, h).save(str(out / f"{w}x{h}.png"))
 (pkg / "metadata.json").write_text(json.dumps({"KPlugin": {
     "Id": pkg.name, "Name": label(palette) + " (animated)" * moving, "License": "GPL-3.0-or-later",
     "Authors": [{"Name": "anifyuli"}]}}, indent=4) + "\n")

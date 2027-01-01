@@ -1,7 +1,7 @@
 {
     "KPlugin": {
-        "Id": "Material3",
-        "Name": "Material 3",
+        "Id": "Material3BaselineAnimated",
+        "Name": "Material 3 Baseline (animated)",
         "License": "GPL-3.0-or-later",
         "Authors": [
             {

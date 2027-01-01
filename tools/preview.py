@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Render the built theme offscreen, without touching the live session.
 
-Usage: tools/preview.py dark|light out.png [menu.png]     (needs PyQt6 and plasma-union)
+Usage: [PALETTE=nord] tools/preview.py dark|light out.png [menu.png]     (needs PyQt6 and plasma-union)
 """
 import os
 import shutil
@@ -11,9 +11,13 @@ import tempfile
 from pathlib import Path
 
 mode, out = sys.argv[1].capitalize(), sys.argv[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from palettes import suffix  # noqa: E402
+
+name = "Material3" + suffix(os.environ.get("PALETTE", "baseline"))
 dist = Path(__file__).resolve().parent.parent / "dist"
 tmp = tempfile.mkdtemp()
-shutil.copy(dist / f"color-schemes/Material3{mode}.colors", f"{tmp}/kdeglobals")
+shutil.copy(dist / f"color-schemes/{name}{mode}.colors", f"{tmp}/kdeglobals")
 with open(f"{tmp}/kdeglobals", "a") as f:
     f.write("\n[Icons]\nTheme=%s\n" % ("breeze-dark" if mode == "Dark" else "breeze"))
 os.environ.update(

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The colour palettes, and the KDE colour scheme and wallpaper colours made from each.
 
-Gruvbox keeps its own files in color-schemes/ and its own wallpaper colours.
+Gruvbox has its own files in color-schemes/ and its own wallpaper colours.
 """
 from pathlib import Path
 
@@ -39,6 +39,9 @@ PALETTES = {
     "ristretto": ("Ristretto",  # Monokai Pro Ristretto, Monokai Pro Light
         "2c2525 211c1c 403838 fff1f3 c3b7b8 f38d70 85dacc fd6883 f9cc6c adda78 a8a9eb f38d70 85dacc",
         "faf4f2 faf4f2 ede7e5 29242a 706b6e e16032 1c8ca8 e14775 cc7a0a 269d69 7058be e16032 1c8ca8"),
+    "pipboy": ("Pip-Boy",  # greens of the Fallout PipBoy terminal scheme; its red, yellow and a light version are ours
+        "071009 000000 10221a 99ff99 4d9154 32cd32 4dffb8 ff7a59 e0b83a 59ff59 20755e c98f1e 009151",
+        "eef7ea eef7ea dfecd9 0f2a14 47684c 1d7a2b 00705a a83a1c 7a6200 1f7a1f 20755e a86a00 007a46"),
 }
 
 
@@ -65,7 +68,7 @@ def suffix(name):
 
 
 def label(name, mode=""):
-    return " ".join(["Material 3"] + [PALETTES[name][0]] * (name != "gruvbox") + [mode] * bool(mode))
+    return " ".join(["Material 3"] + [PALETTES[name][0]] + [mode] * bool(mode))
 
 
 def primary(accent, fg):
