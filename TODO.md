@@ -21,8 +21,9 @@
 - Bentuk singkat `margin: 0px 4px` tidak berlaku pada handle switch; tulis per sisi.
 - Inset baris daftar harus sama saat diam dan hover. System Settings menaruh switch berdasarkan inset itu,
   jadi kalau berubah, baris Bluetooth membesar saat disentuh kursor.
-- Belum beres: garis tipis antar kolom pada baris terseleksi di skala 125%. Union memotong gambar di tepi sel,
-  jadi inset negatif, border, outline, dan box-shadow tidak menutupnya.
+- Garis tipis antar kolom pada baris terseleksi (skala 125%) punya dua sebab: tepi sel jatuh di tengah piksel
+  (sel dilebarkan 1px ke **kedua** sisi), dan Qt mengecat latar selang-seling di atas tepi sel sebelumnya
+  (`BackgroundAlternate` di View dibuat transparan).
 - `union-ruleinspector --style` pernah menampilkan nilai Breeze; percayai hasil render.
 
 ## SVG

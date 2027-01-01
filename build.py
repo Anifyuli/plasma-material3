@@ -78,9 +78,10 @@ def color_scheme(mode, source, on, surface):
     # pieces whose edges let the window show through at 125% scale, so any other colour gets a faint grid.
     text, n = re.subn(r"(?ms)^(\[Colors:Header\](?:\[Inactive\])?\n.*?^BackgroundNormal=)[^\n]*", rf"\g<1>{rgb(surface)}", text)
     assert n == 2, f"{source}: expected an active and an inactive header colour"
-    # No zebra rows: square stripes show behind the rounded selection.
+    # No zebra rows: square stripes show behind the rounded selection. Transparent, because Qt paints each
+    # cell's stripe over the edge of the selected cell before it, which leaves a line at 125% scale.
     view = re.search(r"(?ms)^\[Colors:View\]\n.*?^BackgroundNormal=([^\n]*)", text).group(1)
-    text, n = re.subn(r"(?ms)^(\[Colors:View\]\n.*?^BackgroundAlternate=)[^\n]*", rf"\g<1>{view}", text, count=1)
+    text, n = re.subn(r"(?ms)^(\[Colors:View\]\n.*?^BackgroundAlternate=)[^\n]*", rf"\g<1>{view},0", text, count=1)
     assert n, f"{source}: no alternate row colour"
     text, n = re.subn(r"(?m)^((?:in)?activeBackground=).*$", rf"\g<1>{rgb(surface)}", text)
     assert n == 2, f"{source}: expected two title bar colours"

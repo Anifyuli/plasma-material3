@@ -229,6 +229,15 @@ itemdelegate, checkdelegate, radiodelegate, switchdelegate, swipedelegate, itemv
     }
     &:disabled { border: none; background-color: transparent; }
 }
+/* A selected row is painted cell by cell. At 125% scale a cell edge can fall inside a pixel, which then shows
+   the background as a line. That pixel can belong to either cell, so both reach 1px over the joint; Union
+   clips the rest. In every state, or the text would move on selection. */
+itemviewitem {
+    &[position="beginning"], &[position="middle"] { inset-right: -1px; }
+    &[position="middle"], &[position="end"] { inset-left: -1px; }
+}
+/* Breeze gives these the alternate row colour, which is transparent in this theme. */
+textfield, searchfield { &.inside-table { background-color: var(--view-background-color); } }
 /* Breeze insets a row only while it is hovered or selected. System Settings places a row's switch by that
    inset, so the row would grow under the pointer. Keep the same inset at all times. */
 itemdelegate, checkdelegate, radiodelegate, switchdelegate, swipedelegate {
