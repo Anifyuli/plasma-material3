@@ -60,6 +60,7 @@ mkdir -p "$HOME"
 XDG_DATA_HOME=%{buildroot}%{_datadir} ./install.sh
 install -Dpm755 install.sh %{buildroot}%{_datadir}/%{name}/install.sh
 install -Dpm644 gtk/material-3.css %{buildroot}%{_datadir}/%{name}/gtk/material-3.css
+sed -i '1s|.*|#!/usr/bin/bash|' %{buildroot}%{_datadir}/%{name}/install.sh
 mkdir -p %{buildroot}%{_bindir}
 ln -s ../share/%{name}/install.sh %{buildroot}%{_bindir}/%{name}
 %if 0%{?suse_version}
@@ -77,6 +78,7 @@ grep -q '^Inherits=Papirus' %{buildroot}%{_datadir}/icons/Material3Light/index.t
 %doc README.md
 %{_bindir}/%{name}
 %{_datadir}/%{name}/
+%dir %{_datadir}/color-schemes
 %{_datadir}/color-schemes/Material3*.colors
 %dir %{_datadir}/konsole
 %{_datadir}/konsole/Material3*.colorscheme
