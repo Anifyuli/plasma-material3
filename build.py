@@ -139,11 +139,13 @@ class Svg:
         self.x += w + 2
 
     def frame(self, prefix, r, paint, margins=None, edge=None, line=1, corners="tl tr bl br",
-              cover=None, bar=None, gap=0):
+              cover=None, bar=None, gap=0, under=None):
         """Nine-slice rounded rect. `edge` outlines it, `corners` selects the rounded ones.
         `cover` paints the area outside the corners, hiding what lies below the frame.
         `bar` = (side, paint) adds an indicator along that side, between the corners.
-        `gap` leaves that many transparent px around the shape, so neighbours do not touch."""
+        `gap` leaves that many transparent px around the shape, so neighbours do not touch.
+        `under` is laid below `paint`, for a tint that must stay opaque."""
+        start = len(self.body)
         full = r + gap
         pre = prefix + "-" if prefix else ""
         names = dict(tl="topleft", tr="topright", bl="bottomleft", br="bottomright")
@@ -179,6 +181,8 @@ class Svg:
                 w, h = full if w == r else w, full if h == r else h
             self.item(pre + side, w, h, shape)
         self.item(pre + "center", 8, 8, f'<rect width="8" height="8" {paint}/>')
+        if under:
+            self.body[start:] = [re.sub(rf"<([^<>]*) {re.escape(paint)}/>", rf"<\1 {under}/>\g<0>", b) for b in self.body[start:]]
         if margins is not None:
             self.hints(pre, margins)
 
@@ -259,18 +263,18 @@ def plasma_style():
                 s.item("thick-center", 4, 4, '<rect width="4" height="4" fill="#000" fill-opacity="0"/>')
 
     s = sheet("widgets/button")
-    # Radius 8 at most: Plasma also draws 16px checkboxes with these frames, and larger corners overlap.
-    # Outlined, or an unticked checkbox (it uses this frame) is invisible on the window colour.
+    # Tonal capsules: half the height of a button, rounded up. Plasma also draws 16px checkboxes with these frames, where
+    # the corners overlap. Opaque and without an outline, that just gives a tonal square.
     # The lock screen forces its unlock button square: wider side margins squeeze the icon to a few pixels.
-    s.frame("normal", 8, c("ButtonBackground"), 6, edge=c("Text", .3))
-    # Plasma grows the hover and focus frames outwards by their margins, so these must be 0.
-    s.frame("hover", 8, c("Highlight", .16), 0)
-    s.frame("focus", 8, c("Highlight", 0), 0, edge=primary, line=2)
-    s.frame("pressed", 8, c("Highlight", .38), (6, 14, 6, 14))
+    s.frame("normal", 16, c("ButtonFocus", .28), 6, under=c("ButtonBackground"))
+    # Plasma grows these two outwards by their margins, so those must be 0. They are see-through: 15 never overlaps.
+    s.frame("hover", 15, c("Highlight", .16), 0)
+    s.frame("focus", 15, c("Highlight", 0), 0, edge=primary, line=2)
+    s.frame("pressed", 16, c("ButtonFocus", .38), (6, 14, 6, 14), under=c("ButtonBackground"))
     for state, a in (("hover", .12), ("pressed", .28)):
         s.frame("toolbutton-" + state, 12, c("Highlight", a), 6)
     s.frame("toolbutton-focus", 12, c("Highlight", 0), 0, edge=primary, line=2)
-    s.frame("mask-normal", 8, 'fill="#000"')
+    s.frame("mask-normal", 16, 'fill="#000"')
 
     s = sheet("widgets/lineedit")
     s.frame("base", 8, c("ViewBackground"), 6, edge=c("Text", .35))

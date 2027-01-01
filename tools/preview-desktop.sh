@@ -7,6 +7,12 @@ id=Material3; [[ ${PALETTE:-gruvbox} == gruvbox ]] || id+=${PALETTE^}
 mode=${1^} out=$(realpath -m "$2")
 client=${3:-'dolphin "$HOME"'}
 dist=$(realpath "$(dirname "$0")/../dist")
+# One at a time: each session uses dozens of inotify instances, of which a user has 128 by default. When they run out,
+# the D-Bus daemon of the real session quits and takes the whole desktop with it.
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/preview-desktop.lock"; flock 9
+used=$({ find /proc/[0-9]*/fd -lname anon_inode:inotify -user "$USER" 2>/dev/null || true; } | wc -l)
+(( used + 60 < $(</proc/sys/fs/inotify/max_user_instances) )) ||
+    { echo "Too few free inotify instances ($used in use): raise fs.inotify.max_user_instances first." >&2; exit 1; }
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp"/{config,cache,data,home/{Documents,Downloads,Music,Pictures,Videos}}
