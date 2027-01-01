@@ -49,6 +49,7 @@ launcher_icon() {
     echo start-here-kde-plasma
 }
 
+[[ ! $packaged || $# -gt 0 ]] || usage
 case "${1:-}" in
 "" | --apply | --gtk | --lockscreen | --login) ;;
 --remove)

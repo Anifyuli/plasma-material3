@@ -10,6 +10,26 @@ bawaannya Gruvbox dari [Plasma Groovbx](https://github.com/Anifyuli/plasma-groov
 
 ## Pasang
 
+**Fedora 44 ke atas** ([Copr](https://copr.fedorainfracloud.org/coprs/anifyuliansyah/plasma-material3/)):
+
+```sh
+sudo dnf copr enable anifyuliansyah/plasma-material3
+sudo dnf install plasma-material3
+```
+
+**openSUSE Tumbleweed** ([OBS](https://build.opensuse.org/package/show/home:shukaku/plasma-material3)):
+
+```sh
+sudo zypper addrepo https://download.opensuse.org/repositories/home:shukaku/openSUSE_Tumbleweed/home:shukaku.repo
+sudo zypper install plasma-material3
+```
+
+Lalu terapkan dengan `plasma-material3 --apply` dan, untuk aplikasi GTK, `plasma-material3 --gtk`. Opsinya sama
+dengan `install.sh` di bawah. Kalau tema ini pernah dipasang dari sumber, jalankan `./install.sh --remove` dulu,
+karena salinan di folder home didahulukan.
+
+**Dari sumber:**
+
 ```sh
 ./install.sh                 # pasang saja
 ./install.sh --apply         # pasang lalu terapkan; terang di siang hari, gelap di malam hari
