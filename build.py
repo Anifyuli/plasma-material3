@@ -7,6 +7,7 @@ Only the wallpapers of the other palettes need more than the standard library: P
 """
 import configparser
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -250,11 +251,12 @@ def plasma_style():
     glass = {"": .6, "translucent/": .5, "solid/": 1, "opaque/": 1}
 
     for path, r, margin, size in (("dialogs/background", 16, 8, 16), ("widgets/panel-background", 16, 4, 12),
-                                  ("widgets/tooltip", 8, 8, 10), ("widgets/background", 16, 12, 12)):
+                                  ("widgets/tooltip", 8, 8, 10), ("widgets/background", 16, 12, 12), ("widgets/translucentbackground", 16, 12, 12)):
         for variant, alpha in glass.items():
             s = sheet(variant + path)
-            # Only the panel turns this clear; popups hold text and stay easier to read.
-            s.frame("", r, c("Background", alpha if "panel" in path else max(alpha, .88)), margin, edge=c("Text", .10))
+            # Only the panel and the widgets set to be see-through turn this clear; popups hold text and stay easier to read.
+            clear = "panel" in path or "translucent" in path
+            s.frame("", r, c("Background", alpha if clear else max(alpha, .88)), margin, edge=c("Text", .10))
             s.frame("mask", r, 'fill="#000"')
             s.shadow("shadow", size, r, .2)
             if "panel" in path:
@@ -394,6 +396,51 @@ def plasma_style():
     s.frame("plain", 12, c("Text", 0), 6, edge=text)
     s.frame("raised", 12, c("ButtonBackground"), 6)
     s.frame("sunken", 12, c("Text", .06), 6)
+
+    # Analog clock: a scalloped face. Hands hang from the middle of their top, as far down as they are wide / 2.
+    s = sheet("widgets/clock")
+    turns = [math.radians(a) for a in range(360)]
+    edge = "L".join(f"{100 + (94 + 4 * math.cos(12 * a)) * math.sin(a):.2f} "
+                    f"{100 - (94 + 4 * math.cos(12 * a)) * math.cos(a):.2f}" for a in turns)
+    dots = "".join(f'<circle cx="{100 + 80 * math.sin(a):.2f}" cy="{100 - 80 * math.cos(a):.2f}" '
+                   f'r="{3 if a in turns[::90] else 1.8}" {c("Text", .55)}/>' for a in turns[::30])
+    s.item("ClockFace", 200, 200, f'<path d="M{edge}Z" {c("Background")}/><path d="M{edge}Z" {c("ViewFocus", .2)}/>{dots}')
+    for hand, w, h, paint in (("HourHand", 16, 60, c("ViewFocus")), ("MinuteHand", 10, 82, c("Text"))):
+        s.item(hand, w, h, f'<rect width="{w}" height="{h}" rx="{w / 2}" {paint}/>')
+    s.item("SecondHand", 10, 85, f'<circle cx="5" cy="80" r="5" {c("ViewFocus")}/>')
+    for hand in ("HourHandShadow", "MinuteHandShadow", "SecondHandShadow", "Glass"):
+        s.mark(hand)
+    s.item("HandCenterScrew", 6, 6, f'<circle cx="3" cy="3" r="3" {c("Background")}/>')
+
+    # Timer: digits of one rounded stroke; those ending in _1 are shown when the time is up.
+    s = sheet("widgets/timer")
+    digits = ("M45 32A25 25 0 0 1 70 57V107A25 25 0 0 1 20 107V57A25 25 0 0 1 45 32Z", "M28 50L50 32V132",
+              "M20 57A25 25 0 0 1 70 57C70 82 20 104 20 132H70", "M22 48A24 24 0 1 1 45 80A26 26 0 1 1 20 113",
+              "M58 132V32L18 104H74", "M66 32H28L24 84A28 28 0 1 1 20 118",
+              "M62 32C40 50 19 78 19 106A26 26 0 1 0 71 106A26 26 0 1 0 19 106", "M20 32H70L38 132",
+              "M45 32A24 24 0 1 1 45 80A24 24 0 1 1 45 32ZM45 80A26 26 0 1 1 45 132A26 26 0 1 1 45 80Z",
+              "M28 132C50 114 71 86 71 58A26 26 0 1 0 19 58A26 26 0 1 0 71 58")
+    for end, colour in (("", "Text"), ("_1", "NegativeText")):
+        for n, path in enumerate(digits):
+            s.item(f"{n}{end}", 90, 164, f'<path d="{path}" fill="none" class="ColorScheme-{colour}" stroke="currentColor" '
+                                         'stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>')
+        s.item("separator" + end, 45, 164, f'<circle cx="22.5" cy="62" r="7" {c(colour)}/><circle cx="22.5" cy="102" r="7" {c(colour)}/>')
+
+    # Sticky notes. Plasma writes on them in a fixed dark colour (light on black), so these do not follow the palette.
+    # It stretches them, and keeps 7% free at the sides.
+    s = sheet("widgets/notes")
+    for name, colour in dict(white="f5f5f5", black="2b2b2e", red="ffb4ab", orange="ffcc9e", yellow="ffe58f",
+                             green="b9e6a8", blue="aed4ff", pink="ffc2dc").items():
+        s.item(name + "-notes", 200, 200, f'<rect width="200" height="200" rx="14" fill="#{colour}"/>')
+
+    # Buttons on icons on the desktop
+    s = sheet("widgets/action-overlays")
+    for name, lines, on in (("add", "M8 4.5V11.5M4.5 8H11.5", "ViewFocus"), ("remove", "M4.5 8H11.5", "NegativeText"),
+                            ("open", "M8 11.5V4.5M5 7.5L8 4.5L11 7.5", "ViewFocus")):
+        for state, paint in (("normal", c("Text")), ("hover", c(on)), ("pressed", c(on))):
+            s.item(f"{name}-{state}", 16, 16, f'<circle cx="8" cy="8" r="8" {paint}/><path d="{lines}" fill="none" '
+                   'class="ColorScheme-Background" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" '
+                   'stroke-linejoin="round"/>')
 
     s = sheet("widgets/menubaritem")
     for state, a in (("normal", 0), ("hover", .14), ("pressed", .28)):
