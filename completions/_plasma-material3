@@ -1,0 +1,13 @@
+#compdef plasma-material3
+# SPDX-License-Identifier: GPL-3.0-or-later
+local -a actions=(
+    '--apply:switch to the theme' '--gtk:style GTK applications' '--lockscreen:set the lock screen wallpaper'
+    '--login:set the login screen wallpaper' '--full:all of the above' '--list:list the installed palettes'
+    '--remove:go back to Breeze'
+)
+if ((CURRENT == 2)); then
+    _describe action actions
+elif [[ $words[2] != --(list|remove) ]]; then
+    compadd -X mode auto dark light
+    compadd -X palette -- ${(f)"$(plasma-material3 --list 2>/dev/null)"}
+fi

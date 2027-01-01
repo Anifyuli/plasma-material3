@@ -258,7 +258,7 @@ def plasma_style():
             s.frame("mask", r, 'fill="#000"')
             s.shadow("shadow", size, r, .2)
             if "panel" in path:
-                s.hints("thick-", 8)
+                s.hints("thick-", (8, 4, 8, 4))  # the tray widens its highlight by the side ones
                 # Plasma ignores these margins, which keep the clock and tray from filling the panel, without it.
                 s.item("thick-center", 4, 4, '<rect width="4" height="4" fill="#000" fill-opacity="0"/>')
 
@@ -308,7 +308,7 @@ def plasma_style():
 
     s = sheet("widgets/tabbar")
     for side in ("north", "south", "east", "west"):
-        s.frame(side + "-active-tab", 10, c("Highlight", .24), 6)
+        s.frame(side + "-active-tab", 10, c("Highlight", .24), 6, gap=4)  # the tray's reaches 4px over its neighbours
 
     s = sheet("widgets/plasmoidheading")
     s.frame("header", 15, c("Text", .05), corners="tl tr")
@@ -342,16 +342,21 @@ def plasma_style():
             s.item(f"{way}-slider-{state}", 32, 32, f'<circle cx="16" cy="16" r="16" {c("Highlight", a)}/>')
     s.item("hint-handle-size", 20, 20, "")
 
+    # The same as the switch in material.css: a 44x24 track, which Plasma insets by 1px at both ends.
     s = sheet("widgets/switch")
-    s.frame("inactive", 10, c("Text", .08), edge=c("Text", .28), line=.8)
-    s.frame("active", 10, primary)
-    s.item("hint-bar-size", 40, 20, "")
+    outline, on = c("Text", .48), c("ViewBackground")
+    s.frame("inactive", 12, c("Text", .18), edge=c("Text", .5), line=2)
+    s.frame("active", 12, c("Text", .25), under=c("ButtonFocus"))
+    s.item("hint-bar-size", 46, 24, "")
     s.mark("hint-stretch-borders")
-    s.item("handle", 20, 20, f'<circle cx="10" cy="10" r="7" {c("ViewBackground")}/>'
-           f'<circle cx="10" cy="10" r="6.5" fill="none" stroke-width=".8" {c("Text", .28).replace("fill", "stroke")}/>')
-    s.item("handle-shadow", 20, 20, "")
-    for state, a in (("hover", .2), ("focus", .35), ("pressed", .35)):
-        s.item("handle-" + state, 20, 20, f'<circle cx="10" cy="10" r="10" {c("Highlight", a)}/>')
+    s.item("handle", 26, 26, f'<circle cx="13" cy="13" r="6" {outline}/>')
+    s.item("handle-active", 26, 26, f'<circle cx="13" cy="13" r="8" {on}/>')
+    s.item("handle-shadow", 26, 26, "")
+    s.item("handle-focus", 26, 26, f'<circle cx="13" cy="13" r="13" {c("Highlight", .35)}/>')
+    # Plasma shows these two instead of the handle, on or off alike, so they must stand out on both tracks.
+    for state, r in (("hover", 8), ("pressed", 9)):
+        s.item("handle-" + state, 26, 26, f'<circle cx="13" cy="13" r="{r}" {on}/><circle cx="13" cy="13" r="{r - .5}" '
+               f'fill="none" stroke-width="1" {c("Text", .5).replace("fill", "stroke")}/>')
 
     s = sheet("widgets/radiobutton")
     ring = '<circle cx="10" cy="10" r="8" fill="none" stroke-width="2" {}/>'

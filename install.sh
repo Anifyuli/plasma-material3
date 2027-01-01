@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Usage: ./install.sh [--apply | --gtk | --lockscreen | --login | --full | --remove] [auto|dark|light] [PALETTE|all]
+# Usage: ./install.sh [--apply | --gtk | --lockscreen | --login | --full | --list | --remove] [auto|dark|light] [PALETTE|all]
 #   --apply       install, then switch to the theme (auto, the default: light by day, dark by night)
 #   --gtk         install, then style GTK 3, GTK 4 and libadwaita apps too
 #   --lockscreen  install, then use the wallpaper on the lock screen
 #   --login       install, then use the wallpaper in Plasma Login Manager (asks for sudo)
 #   --full        all four of the above
+#   --list        only print the palettes that can be used
 #   PALETTE       baseline gruvbox catppuccin nord tokyonight kanagawa rosepine onedark synthwave dracula ristretto pipboy
 #                 (default: the one in use, otherwise baseline; --apply and --full ask)
 # Installed from a package this is the command plasma-material3, which skips the install step.
@@ -36,6 +37,7 @@ for p in "${all[@]}"; do
     i=$(id "$p")
     [[ $packaged && ! -d $data/plasma/look-and-feel/com.anifyuli.${i,,}dark.desktop ]] || ready+=("$p")
 done
+[[ ${1:-} != --list ]] || { [[ ! ${ready[*]} ]] || printf '%s\n' "${ready[@]}"; exit; }
 chosen=$palette used=
 if [[ ! $palette ]]; then
     scheme=$(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null || true)
@@ -74,7 +76,7 @@ for p in "${palettes[@]}"; do
     )
 done
 want() { [[ $1 == "$action" || $action == --full ]]; }
-usage() { sed -n 3,12p "$0"; exit 2; }
+usage() { sed -n 3,13p "$0"; exit 2; }
 has_icons() {
     local d
     for d in "$data" "$HOME/.local/share" /usr/local/share /usr/share; do
@@ -237,9 +239,13 @@ if want --login; then
     conf=/etc/plasmalogin.conf
     [[ -f $conf ]] || { echo "Plasma Login Manager is not installed." >&2; exit 1; }
     # The greeter runs as its own user and cannot read your home directory.
-    sudo mkdir -p /usr/local/share/wallpapers
-    sudo cp -rT "$data/wallpapers/$own" "/usr/local/share/wallpapers/$own"
-    sudo cp -n "$conf" "$conf.before-material-3"
-    sudo kwriteconfig6 --file "$conf" "${image[@]}" Image "file:///usr/local/share/wallpapers/$own/"
+    root=sudo; [[ -t 0 ]] || root=pkexec  # the GUI has no terminal to ask for a password in
+    $root bash -euc '
+        from=$1 to=/usr/local/share/wallpapers/$2 conf=$3
+        mkdir -p "${to%/*}"
+        cp -rT "$from" "$to"
+        cp -n "$conf" "$conf.before-material-3"
+        kwriteconfig6 --file "$conf" "${@:4}" Image "file://$to/"
+    ' - "$data/wallpapers/$own" "$own" "$conf" "${image[@]}"
     echo "Login wallpaper set. For colours: System Settings > Login Screen > Apply Plasma Settings."
 fi

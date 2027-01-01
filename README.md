@@ -62,6 +62,11 @@ update, so they could not tell whose settings to change and would undo your late
 sudo dnf install plasma-material3 && plasma-material3 --full
 ```
 
+**With a window instead of commands:** install `plasma-material3-gui` and open **Material 3 Theme**. It shows a preview of
+each installed palette.
+
+**Completion** for Bash, Fish and Zsh is installed with the theme.
+
 If you installed the theme from source before, run `./install.sh --remove` first: copies in your home
 folder take precedence over the package.
 
@@ -76,6 +81,7 @@ folder take precedence over the package.
 ./install.sh --lockscreen           # use the wallpaper on the lock screen
 ./install.sh --login                # use the wallpaper in Plasma Login Manager (sudo)
 ./install.sh --full                 # all of the above
+gui/plasma-material3-gui            # the same choices in a window; needs PyQt6
 ./install.sh --remove               # uninstall; goes back to Breeze Dark if the theme is in use
 ```
 
@@ -133,6 +139,7 @@ Blur effect the panel is still see-through, but not blurred.
 | Wallpapers | `wallpaper/render.py` |
 | Cursors | `cursors.py`, from the shapes in `chromium-cursors/` |
 | GTK 3, GTK 4, libadwaita | `gtk/material-3.css`; window button icons in `gtk/material-3/` |
+| Window and shell completion | `gui/`, `completions/` |
 | Fedora and openSUSE packages | `packaging/plasma-material3.spec` |
 
 **To add a palette**, add a row to `PALETTES` in `palettes.py`, its name to the list at the top of `install.sh` and a

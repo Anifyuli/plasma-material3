@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 Name:           plasma-material3
-Version:        1.3.0
+Version:        1.4.0
 Release:        1%{?dist}
 Summary:        Material 3 theme for KDE Plasma 6
 # The cursors come from Chromium, the accent-coloured folders from Papirus.
@@ -43,6 +43,7 @@ Recommends:     kde-gtk-config
 Recommends:     papirus-icon-theme
 # The colours: each palette is a package of its own, and at least one is needed.
 Recommends:     %{name}-baseline
+Requires:       %{name}-completion = %{version}-%{release}
 
 %description
 Light and dark Global Themes in the style of Material 3 and ChromeOS. This
@@ -53,6 +54,29 @@ palettes, each with its own wallpaper, are in %{name}-baseline,
 
 Run "plasma-material3 --apply" to switch to it, and "plasma-material3 --gtk"
 to style GTK applications as well.
+
+%package gui
+Summary:        Window for choosing the colours and mode of the Material 3 theme
+Requires:       %{name} = %{version}-%{release}
+%if 0%{?suse_version}
+Group:          System/GUI/KDE
+Requires:       python3-PyQt6
+%else
+Requires:       python3-pyqt6-base
+%endif
+
+%description gui
+Material 3 Theme shows the installed palettes with a preview of each, and
+applies the chosen one to Plasma and, if wanted, to GTK applications, the lock
+screen and the login screen.
+
+%package completion
+Summary:        Completion of plasma-material3 in Bash, Fish and Zsh
+%{?suse_version:Group:          System/Shells}
+
+%description completion
+Completes the options of the plasma-material3 command, and the names of the
+installed palettes, in Bash, Fish and Zsh.
 
 # %%palette NAME ID LOWERCASE_ID
 %define palette() %{expand:
@@ -101,6 +125,11 @@ install -Dpm644 gtk/material-3.css %{buildroot}%{_datadir}/%{name}/gtk/material-
 sed -i '1s|.*|#!/usr/bin/bash|' %{buildroot}%{_datadir}/%{name}/install.sh
 mkdir -p %{buildroot}%{_bindir}
 ln -s ../share/%{name}/install.sh %{buildroot}%{_bindir}/%{name}
+install -pm755 gui/%{name}-gui %{buildroot}%{_bindir}/%{name}-gui
+install -Dpm644 gui/com.anifyuli.material3.desktop %{buildroot}%{_datadir}/applications/com.anifyuli.material3.desktop
+install -Dpm644 completions/%{name}.bash %{buildroot}%{_datadir}/bash-completion/completions/%{name}
+install -Dpm644 completions/%{name}.fish %{buildroot}%{_datadir}/fish/vendor_completions.d/%{name}.fish
+install -Dpm644 completions/_%{name} %{buildroot}%{_datadir}/zsh/site-functions/_%{name}
 %if 0%{?suse_version}
 for d in %{buildroot}%{_datadir}/icons/*/; do  # one at a time: links must not cross packages
 %fdupes -s "$d"
@@ -129,6 +158,21 @@ grep -q '^Inherits=Papirus' %{buildroot}%{_datadir}/icons/Material3Light/index.t
 %dir %{_datadir}/union/styles
 %{_datadir}/union/styles/material-3/
 
+%files gui
+%{_bindir}/%{name}-gui
+%{_datadir}/applications/com.anifyuli.material3.desktop
+
+%files completion
+%dir %{_datadir}/bash-completion
+%dir %{_datadir}/bash-completion/completions
+%{_datadir}/bash-completion/completions/%{name}
+%dir %{_datadir}/fish
+%dir %{_datadir}/fish/vendor_completions.d
+%{_datadir}/fish/vendor_completions.d/%{name}.fish
+%dir %{_datadir}/zsh
+%dir %{_datadir}/zsh/site-functions
+%{_datadir}/zsh/site-functions/_%{name}
+
 %palette gruvbox Material3 material3
 %palette baseline Material3Baseline material3baseline
 %palette catppuccin Material3Catppuccin material3catppuccin
@@ -143,6 +187,12 @@ grep -q '^Inherits=Papirus' %{buildroot}%{_datadir}/icons/Material3Light/index.t
 %palette pipboy Material3Pipboy material3pipboy
 
 %changelog
+* Fri Jan 01 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.4.0-1
+- Add a window for choosing the palette, in plasma-material3-gui
+- Add completion for Bash, Fish and Zsh, in plasma-material3-completion
+- Keep the highlight in the system tray from covering the icons next to it
+- Draw switches in Plasma like those in applications
+
 * Fri Jan 01 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.3.0-1
 - Add the Pip-Boy palette; Baseline is the default now
 - Ask for the palette when applying the theme

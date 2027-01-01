@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Material 3 Theme
+Comment=Choose the palette and mode of the Material 3 theme
+Comment[id]=Pilih palet dan mode tema Material 3
+Exec=plasma-material3-gui
+Icon=preferences-desktop-theme-global
+Categories=Qt;KDE;Settings;DesktopSettings;
+Keywords=theme;palette;colors;wallpaper;dark;light;
