@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Add accent-coloured copies of Papirus's blue folders to this theme's icon theme, as Breeze has.
 
 Usage: tools/accent-folders.py PAPIRUS_DIR MATERIAL_ICON_DIR COLORS_FILE     (install.sh runs it)

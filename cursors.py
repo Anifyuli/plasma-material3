@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Turn Chromium's ChromeOS pointers (Lottie JSON in chromium-cursors/) into a KDE cursor theme.
 
 build.py calls build(). Only the Lottie features those files use are handled; anything else fails the build.

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Screenshot a whole desktop with the built theme, in a virtual session that never touches yours.
 # Usage: tools/preview-desktop.sh dark|light out.png [client command]    (run ./build.py first)
 set -euo pipefail

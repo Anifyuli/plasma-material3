@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Usage: ./install.sh [--apply auto|dark|light | --gtk | --lockscreen | --login | --remove]
 #   --apply       install, then switch to the theme (auto, the default: light by day, dark by night)
-#   --gtk         install, then add Material shapes to GTK 3/4 apps
+#   --gtk         install, then style GTK 3, GTK 4 and libadwaita apps too
 #   --lockscreen  install, then use the wallpaper on the lock screen
 #   --login       install, then use the wallpaper in Plasma Login Manager (asks for sudo)
 # ICONS=Papirus ./install.sh ... uses another installed icon theme (default: Papirus if installed, then PlasmaGroovbx, then Breeze).
@@ -23,7 +24,7 @@ paths=(
     union/styles/material-3
     wallpapers/Material3{,Animated}
 )
-usage() { sed -n 2,7p "$0"; exit 2; }
+usage() { sed -n 3,8p "$0"; exit 2; }
 has_icons() {
     local d
     for d in "$data" "$HOME/.local/share" /usr/local/share /usr/share; do
@@ -148,14 +149,14 @@ fi
 if [[ ${1:-} == --gtk ]]; then
     for v in 3.0 4.0; do
         mkdir -p "$config/gtk-$v"
-        cp -r gtk/material-3.css gtk/material-3 "$config/gtk-$v/"
+        cp gtk/material-3.css "$config/gtk-$v/"
         css=$config/gtk-$v/gtk.css
         touch "$css"
         # @import only counts before other rules, so it goes first; the rest of the file is kept.
         grep -qF "$import" "$css" || printf '%s\n%s' "$import" "$(cat "$css")" >"$css.new"
         [[ -f $css.new ]] && mv "$css.new" "$css"
     done
-    echo "GTK shapes added. Restart GTK applications."
+    echo "GTK style added. Restart GTK applications."
 fi
 
 if [[ ${1:-} == --lockscreen ]]; then

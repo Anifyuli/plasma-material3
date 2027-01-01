@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Generate every palette-derived part of Material 3 into dist/.
 
 Usage: ./build.py            (stdlib only; the Union style in union/ is hand-written)

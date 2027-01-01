@@ -1,7 +1,7 @@
 # TODO
 
 - [x] Terapkan di sesi asli, dua mode otomatis: `./install.sh --apply`
-- [ ] Uji warna GTK di sesi asli (`--gtk`)
+- [ ] Uji GTK di sesi asli (`--gtk`); sudah diuji di sesi virtual
 - [ ] Uji wallpaper login Plasma Login Manager (`--login`, butuh sudo)
 - [ ] Uji ikon Papirus di sesi asli (`papirus-icon-theme`, lalu `ICONS=Papirus ./install.sh --apply`)
 - [x] Sudut bawah jendela membulat

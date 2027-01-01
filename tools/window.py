@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The sample window in previews/desktop-*.png."""
 from PyQt6.QtWidgets import QApplication, QMainWindow, QTabWidget, QTextEdit
 

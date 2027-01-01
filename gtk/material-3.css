@@ -1,41 +1,181 @@
-/* Material 3 shapes for GTK 3 and 4. Colours are not set here: kde-gtk-config already
- * exports the active colour scheme to the Breeze GTK theme. */
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Material 3 for GTK 3, GTK 4 and libadwaita, on top of Breeze GTK or Adwaita. No literal colours:
+ * the *_breeze names are the active Plasma scheme, exported by kde-gtk-config to colors.css.
+ * The md_* mixes mirror union/material-3/contents/css/tokens.css. */
+
+@define-color md_primary mix(@theme_button_decoration_focus_breeze, @theme_fg_color_breeze, 0.25);
+@define-color md_on_primary @theme_base_color_breeze;
+@define-color md_tonal mix(@theme_bg_color_breeze, @md_primary, 0.28);
+@define-color md_tonal_hover mix(@theme_bg_color_breeze, @md_primary, 0.38);
+@define-color md_tonal_press mix(@theme_bg_color_breeze, @md_primary, 0.50);
+@define-color md_outline mix(@theme_bg_color_breeze, @theme_fg_color_breeze, 0.55);
+@define-color md_outline_variant mix(@theme_bg_color_breeze, @theme_fg_color_breeze, 0.16);
+@define-color md_disabled mix(@theme_bg_color_breeze, @theme_fg_color_breeze, 0.10);
+@define-color md_raised mix(@theme_bg_color_breeze, @theme_fg_color_breeze, 0.05);
+
+/* ---- libadwaita ignores GTK themes, but reads these names ---- */
+@define-color accent_color @md_primary;
+@define-color accent_bg_color @md_primary;
+@define-color accent_fg_color @md_on_primary;
+@define-color window_bg_color @theme_bg_color_breeze;
+@define-color window_fg_color @theme_fg_color_breeze;
+@define-color view_bg_color @theme_base_color_breeze;
+@define-color view_fg_color @theme_text_color_breeze;
+@define-color headerbar_bg_color @theme_header_background_breeze;
+@define-color headerbar_fg_color @theme_header_foreground_breeze;
+@define-color sidebar_bg_color @md_raised;
+@define-color sidebar_fg_color @theme_fg_color_breeze;
+@define-color secondary_sidebar_bg_color @md_raised;
+@define-color secondary_sidebar_fg_color @theme_fg_color_breeze;
+@define-color card_bg_color @md_raised;
+@define-color card_fg_color @theme_fg_color_breeze;
+@define-color dialog_bg_color @md_raised;
+@define-color dialog_fg_color @theme_fg_color_breeze;
+@define-color popover_bg_color @md_raised;
+@define-color popover_fg_color @theme_fg_color_breeze;
+@define-color overview_bg_color @md_raised;
+@define-color overview_fg_color @theme_fg_color_breeze;
+@define-color thumbnail_bg_color @md_raised;
+@define-color thumbnail_fg_color @theme_fg_color_breeze;
+@define-color headerbar_backdrop_color @theme_header_background_breeze;
+@define-color sidebar_backdrop_color @md_raised;
+@define-color secondary_sidebar_backdrop_color @md_raised;
+
+/* ---- Buttons: tonal pills; flat ones are text buttons ---- */
 button { border-radius: 16px; }
-button.titlebutton, windowcontrols button, spinbutton button { border-radius: 999px; }
-entry, spinbutton, textview.frame { border-radius: 8px; }
-entry.search { border-radius: 16px; }
-.linked > button:not(:first-child):not(:last-child) { border-radius: 0; }
+button.text-button:not(.flat):not(.link):not(.osd):not(.opaque):not(.destructive-action),
+combobox button.combo, dropdown > button, menubutton:not(.flat) > button.text-button {
+    border-color: transparent;
+    box-shadow: none;
+    background-image: none;
+    background-color: @md_tonal;
+    color: @theme_fg_color_breeze;
+}
+button.text-button:not(.flat):not(.link):not(.osd):not(.opaque):not(.destructive-action):hover,
+combobox button.combo:hover, dropdown > button:hover { background-color: @md_tonal_hover; }
+button.text-button:not(.flat):not(.link):not(.osd):not(.opaque):not(.destructive-action):active,
+combobox button.combo:active, dropdown > button:active { background-color: @md_tonal_press; }
+button.text-button:not(.flat):not(.link):not(.osd):not(.opaque):not(.destructive-action):checked,
+button.text-button.suggested-action:not(.flat):not(.link):not(.osd):not(.opaque):not(.destructive-action) {
+    background-color: @md_primary;
+    color: @md_on_primary;
+}
+button.text-button.suggested-action:not(.flat):not(.link):not(.osd):not(.opaque):not(.destructive-action):hover {
+    background-color: mix(@md_primary, @md_on_primary, 0.12);
+}
+button.text-button:not(.flat):not(.link):not(.osd):not(.opaque):not(.destructive-action):disabled,
+combobox button.combo:disabled, dropdown > button:disabled {
+    background-color: @md_disabled;
+    color: alpha(@theme_fg_color_breeze, 0.5);
+}
+/* Breeze colours the label itself */
+button.text-button:checked > label, button.text-button.suggested-action > label { color: inherit; }
+combobox button.combo, dropdown > button { border-radius: 8px; }
+button.titlebutton, windowcontrols button, button.circular { border-radius: 999px; }
+.linked:not(.vertical) > button:not(:first-child):not(:last-child) { border-radius: 0; }
 .linked:not(.vertical) > button:first-child:not(:last-child) { border-radius: 16px 0 0 16px; }
 .linked:not(.vertical) > button:last-child:not(:first-child) { border-radius: 0 16px 16px 0; }
-menu, popover.background > contents { border-radius: 12px; }
-progressbar trough, progressbar progress { min-height: 4px; border-radius: 2px; }
+.linked.vertical > button:not(:first-child):not(:last-child) { border-radius: 0; }
+.linked.vertical > button:first-child:not(:last-child) { border-radius: 16px 16px 0 0; }
+.linked.vertical > button:last-child:not(:first-child) { border-radius: 0 0 16px 16px; }
+
+/* ---- Text fields: outlined, primary when focused ---- */
+entry, spinbutton, textview.frame { border-radius: 8px; }
+entry.search, searchentry { border-radius: 16px; }
+spinbutton button { border-radius: 7px; }
+
+/* ---- Selection controls ---- */
+checkbutton > check, check.cell { border-radius: 3px; }
+check:checked, check:indeterminate, radio:checked, radio:indeterminate {
+    border-color: @md_primary;
+    background-image: none;
+    background-color: @md_primary;
+    color: @md_on_primary;
+}
+/* 44x24, and the handle grows when switched on */
+switch {
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: 2px solid @md_outline;
+    border-radius: 12px;
+    background-image: none;
+    background-color: @md_outline_variant;
+}
+switch:hover { border-color: @md_primary; }
+switch:checked { border-color: @md_primary; background-color: @md_primary; }
+switch:disabled { border-color: @md_outline_variant; background-color: @md_disabled; }
+switch > image { color: transparent; }
+switch > slider, switch:hover > slider {
+    min-width: 12px;
+    min-height: 12px;
+    margin: 4px;
+    border: none;
+    border-radius: 999px;
+    box-shadow: none;
+    background-image: none;
+    background-color: @md_outline;
+}
+switch:checked > slider { min-width: 16px; min-height: 16px; margin: 2px; background-color: @md_on_primary; }
+switch:disabled > slider { background-color: @md_outline_variant; }
+
+/* ---- Progress and sliders ---- */
+progressbar trough, progressbar progress { min-height: 4px; border: none; border-radius: 2px; }
+progressbar.vertical trough, progressbar.vertical progress { min-width: 4px; min-height: 0; }
+progressbar trough { background-color: @md_tonal; }
+progressbar progress { background-image: none; background-color: @md_primary; }
+scale:not(.color) trough { border: none; border-radius: 8px; background-image: none; background-color: @md_tonal; }
+scale:not(.color) highlight { border: none; border-radius: 8px; background-image: none; background-color: @md_primary; }
+scale:not(.color).horizontal trough, scale:not(.color).horizontal highlight { min-height: 16px; }
+scale:not(.color).vertical trough, scale:not(.color).vertical highlight { min-width: 16px; }
+scale:not(.color) slider {
+    border: none;
+    border-radius: 3px;
+    box-shadow: none;
+    background-image: none;
+    background-color: @theme_fg_color_breeze;
+}
+scale:not(.color).horizontal slider { min-width: 6px; min-height: 28px; margin: -6px 0; }
+scale:not(.color).vertical slider { min-width: 28px; min-height: 6px; margin: 0 -6px; }
+
+/* ---- Tabs, lists, menus ---- */
+notebook > header tab { border: none; border-radius: 0; box-shadow: none; background-image: none; background-color: transparent; }
+notebook > header tab:hover { background-color: alpha(@md_primary, 0.12); }
+notebook > header tab:checked, notebook > header tab:checked label { color: @md_primary; }
+notebook > header.top tab:checked { box-shadow: inset 0 -3px @md_primary; }
+notebook > header.bottom tab:checked { box-shadow: inset 0 3px @md_primary; }
+notebook > header.left tab:checked { box-shadow: inset -3px 0 @md_primary; }
+notebook > header.right tab:checked { box-shadow: inset 3px 0 @md_primary; }
+row:selected, .view:selected, treeview.view:selected, iconview:selected {
+    background-image: none;
+    background-color: @md_tonal;
+    color: @theme_fg_color_breeze;
+}
+menu, .menu, .context-menu, popover.background > contents { border-radius: 12px; }
 tooltip, tooltip.background { border-radius: 6px; }
 
-/* Window buttons of apps that draw their own title bar (Firefox, GNOME apps). KDE exports Breeze's
- * shapes for them because it cannot read Aurorae's. The icons take the title bar's text colour.
- * :not(.m3) only raises the specificity above the exported rules. */
-headerbar button.titlebutton:not(.m3),
-.titlebar button.titlebutton:not(.m3) {
+/* ---- Window buttons of apps that draw their own title bar ----
+ * The icons come from the Material 3 icon theme. Breeze GTK and the rules KDE exports draw their own shapes
+ * as a background and hide the icon; :not(.m3) only raises the specificity above theirs. */
+headerbar button.titlebutton:not(.m3):not(.m3), .titlebar button.titlebutton:not(.m3):not(.m3),
+windowcontrols > button:not(.m3):not(.m3) {
     min-width: 24px;
     min-height: 24px;
-    padding: 0;
     margin: 0 2px;
+    padding: 0;
     border: none;
     box-shadow: none;
+    background-image: none;
     background-color: transparent;
-    background-position: center;
-    background-repeat: no-repeat;
-    background-size: 16px 16px;
 }
-headerbar button.titlebutton:not(.m3):hover,
-.titlebar button.titlebutton:not(.m3):hover { background-color: alpha(currentColor, 0.14); }
-headerbar button.titlebutton:not(.m3):active,
-.titlebar button.titlebutton:not(.m3):active { background-color: alpha(currentColor, 0.28); }
-headerbar button.titlebutton.minimize:not(.m3):not(.m3),
-.titlebar button.titlebutton.minimize:not(.m3):not(.m3) { background-image: -gtk-recolor(url("material-3/window-minimize-symbolic.svg")); }
-headerbar button.titlebutton.maximize:not(.m3):not(.m3),
-.titlebar button.titlebutton.maximize:not(.m3):not(.m3) { background-image: -gtk-recolor(url("material-3/window-maximize-symbolic.svg")); }
-.maximized headerbar button.titlebutton.maximize:not(.m3):not(.m3),
-.maximized .titlebar button.titlebutton.maximize:not(.m3):not(.m3) { background-image: -gtk-recolor(url("material-3/window-restore-symbolic.svg")); }
-headerbar button.titlebutton.close:not(.m3):not(.m3),
-.titlebar button.titlebutton.close:not(.m3):not(.m3) { background-image: -gtk-recolor(url("material-3/window-close-symbolic.svg")); }
+headerbar button.titlebutton:not(.m3):not(.m3) image, .titlebar button.titlebutton:not(.m3):not(.m3) image,
+windowcontrols > button:not(.m3):not(.m3) > image {
+    padding: 0;
+    color: inherit;
+    background-image: none;
+    background-color: transparent;
+}
+headerbar button.titlebutton:not(.m3):not(.m3):hover, .titlebar button.titlebutton:not(.m3):not(.m3):hover,
+windowcontrols > button:not(.m3):not(.m3):hover { background-color: alpha(currentColor, 0.14); }
+headerbar button.titlebutton:not(.m3):not(.m3):active, .titlebar button.titlebutton:not(.m3):not(.m3):active,
+windowcontrols > button:not(.m3):not(.m3):active { background-color: alpha(currentColor, 0.28); }

@@ -14,7 +14,7 @@ bawaannya Gruvbox dari [Plasma Groovbx](https://github.com/Anifyuli/plasma-groov
 ./install.sh                 # pasang saja
 ./install.sh --apply         # pasang lalu terapkan; terang di siang hari, gelap di malam hari
 ./install.sh --apply dark    # satu mode saja (dark atau light)
-./install.sh --gtk           # bentuk Material untuk aplikasi GTK 3/4
+./install.sh --gtk           # gaya dan warna tema untuk aplikasi GTK 3, GTK 4, libadwaita
 ./install.sh --lockscreen    # wallpaper tema di lock screen
 ./install.sh --login         # wallpaper tema di Plasma Login Manager (sudo)
 ./install.sh --remove        # hapus; kalau sedang aktif, kembali ke Breeze Dark
@@ -45,6 +45,9 @@ Butuh `plasma-union`, `aurorae`, dan Python 3. Dibuat dan diuji pada Plasma 6.8.
 - **Kursor:** pointer ChromeOS asli dari Chromium. Aplikasi X11 butuh PyQt6 (dengan QtSvg) saat memasang;
   tanpa itu mereka memakai kursor Breeze.
 - **Panel bening:** kalau efek Blur KWin mati, panel tetap bening tetapi tanpa blur.
+- **Aplikasi GTK:** `--gtk` butuh `kde-gtk-config` dan `breeze-gtk`, dengan Breeze sebagai tema GTK. Warnanya
+  ikut skema Plasma; aplikasi yang sedang berjalan perlu dibuka ulang setelah mode berganti. Aplikasi Flatpak
+  perlu izin: `flatpak override --user --filesystem=xdg-config/gtk-3.0:ro --filesystem=xdg-config/gtk-4.0:ro`.
 - **Wallpaper:** "Material 3" (diam) dan "Material 3 (animated)". Keduanya berganti gelap/terang mengikuti tema.
   Yang bergerak dijeda Plasma saat ada jendela dimaksimalkan, selebihnya terus memakai CPU. Di pengaturan
   wallpaper, biarkan "Switch dynamic wallpapers" pada pilihan pertama; "day-night cycle" membuatnya diam.
@@ -58,7 +61,7 @@ Butuh `plasma-union`, `aurorae`, dan Python 3. Dibuat dan diuji pada Plasma 6.8.
 | Plasma style, dekorasi jendela, Global Theme, splash, warna Konsole | `build.py` |
 | Wallpaper | `wallpaper/render.py` (butuh PyQt6) |
 | Kursor | `cursors.py`, sumber di `chromium-cursors/` |
-| Bentuk GTK | `gtk/material-3.css` |
+| GTK 3, GTK 4, libadwaita | `gtk/material-3.css`; ikon tombol jendela di `gtk/material-3/` |
 
 **Ganti palet:** taruh sepasang berkas `.colors` KDE di `color-schemes/`, lalu tulis namanya di
 `SCHEMES` dalam `build.py`. Warna dekorasi dan splash diturunkan dari sana; build gagal kalau
@@ -66,5 +69,11 @@ kontras teks utamanya di bawah WCAG AA. Warna wallpaper diatur terpisah di `wall
 
 Pratinjau kontrol tanpa memasang: `tools/preview.py dark out.png` (butuh PyQt6).
 
-Lisensi: GPL-3.0-or-later. CSS Breeze (BSD-2-Clause) diimpor dari sistem, tidak disalin.
-Kursor di `chromium-cursors/` milik The Chromium Authors (BSD-3-Clause, lihat `LICENSE` di sana).
+## Lisensi
+
+GPL-3.0-or-later, lihat [LICENSE](LICENSE). Bahan dari pihak lain:
+
+- `chromium-cursors/`: The Chromium Authors, BSD-3-Clause (`chromium-cursors/LICENSE`, ikut terpasang bersama kursornya).
+- `color-schemes/`: dari [Plasma Groovbx](https://github.com/Anifyuli/plasma-groovbx), GPL-3.0-or-later.
+- CSS Breeze untuk Union (BSD-2-Clause) diimpor dari sistem, dan folder Papirus (GPL-3.0) diwarnai di komputer Anda
+  saat memasang. Keduanya tidak disertakan di repo ini.

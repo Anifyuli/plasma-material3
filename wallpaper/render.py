@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Draw the wallpaper package (needs PyQt6). Only rerun after changing colours or shapes.
 
 Usage: wallpaper/render.py        the still package, Material3

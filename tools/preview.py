@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Render the built theme offscreen, without touching the live session.
 
 Usage: tools/preview.py dark|light out.png [menu.png]     (needs PyQt6 and plasma-union)
