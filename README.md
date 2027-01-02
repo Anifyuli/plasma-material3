@@ -86,7 +86,7 @@ sudo dnf install plasma-material3 && plasma-material3 --full
 ```
 
 **With a window instead of commands:** install `plasma-material3-gui` and open **Material 3 Theme**. Choose a palette, the
-mode and the wallpaper there; a palette that is not installed yet is installed for you. **Back to Breeze** undoes it all.
+mode and the wallpaper there; a click on a palette that is not installed yet installs it, after asking for your password. **Back to Breeze** undoes it all.
 
 ![The Material 3 Theme window](previews/gui.png)
 

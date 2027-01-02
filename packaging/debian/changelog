@@ -1,3 +1,13 @@
+plasma-material3 (1.9.1-1) unstable; urgency=medium
+
+  * The opacity of the panel is exactly what is set, also without blur.
+  * Sliders go to the point that is clicked, and numbers can be typed.
+  * The window shows the notes of the releases itself.
+  * A click on a palette that is not installed installs it, and shows the
+    progress.
+
+ -- Anifyuli <anifyuli007@outlook.co.id>  Sat, 02 Jan 2027 13:00:00 +0000
+
 plasma-material3 (1.9.0-1) unstable; urgency=medium
 
   * The window makes palettes of your own, from one colour or colour by

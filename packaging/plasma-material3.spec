@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 Name:           plasma-material3
-Version:        1.9.0
+Version:        1.9.1
 Release:        1%{?dist}
 Summary:        Material 3 theme for KDE Plasma 6
 # The cursors come from Chromium, the accent-coloured folders from Papirus.
@@ -238,6 +238,12 @@ grep -q '^Inherits=Papirus' %{buildroot}%{_datadir}/icons/Material3Light/index.t
 %palette nightowl Material3Nightowl material3nightowl
 
 %changelog
+* Sat Jan 02 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.9.1-1
+- The opacity of the panel is exactly what is set, also without blur
+- Sliders go to the point that is clicked, and have a box to type the number in
+- The window shows the notes of the releases itself
+- A click on a palette that is not installed installs it, and shows the progress
+
 * Sat Jan 02 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.9.0-1
 - The window makes palettes of your own, from one colour or colour by colour
 - It changes the opacity and corners of panels and popups, and the corners and title bars of windows

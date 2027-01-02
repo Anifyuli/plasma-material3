@@ -264,7 +264,7 @@ def plasma_style(look=LOOK):
     # Variants Plasma picks from: plain without blur, translucent with it, solid/opaque for opaque panels.
     # Plain is also what "Translucent" means while KWin's blur effect is off.
     panel = look["panel"] / 100
-    glass = {"": min(1, panel + .1), "translucent/": panel, "solid/": 1, "opaque/": 1}
+    glass = {"": panel, "translucent/": panel, "solid/": 1, "opaque/": 1}
     popup = look["popup_corner"]
 
     for path, r, margin, size in (("dialogs/background", popup, 8, 16), ("widgets/panel-background", look["panel_corner"], 4, 12),

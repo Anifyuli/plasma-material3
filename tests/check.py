@@ -219,7 +219,8 @@ def customized():
 
     style, frame = home / "plasma/desktoptheme/Material3", home / "aurorae/themes/Material3NordDark"
     customize("look", "nord", look=dict(panel=20, title=48, popup="x", window_corner=999))
-    assert 'fill-opacity="0.2"' in (style / "translucent/widgets/panel-background.svg").read_text()
+    for variant in ("", "translucent/"):  # Plasma takes the first while blur is off
+        assert 'fill-opacity="0.2"' in (style / f"{variant}widgets/panel-background.svg").read_text(), variant
     assert "TitleEdgeTop=12" in (frame / "Material3NordDarkrc").read_text()
     # Without these Plasma takes its default theme instead.
     assert (style / "metadata.json").exists() and (frame / "metadata.desktop").exists()
@@ -306,7 +307,8 @@ def window():
     shutil.copy(ROOT / "wallpaper/render.py", gui / "wallpaper")
     shutil.copytree(ROOT / "previews", gui / "previews", ignore=shutil.ignore_patterns("controls*", "palettes*"))
     test = r"""
-import sys
+import faulthandler, sys
+faulthandler.dump_traceback_later(40, exit=True)  # say where, if it hangs
 sys.path.insert(0, sys.argv[1])
 import window as w
 app = w.QApplication([])
@@ -318,7 +320,7 @@ assert not any(win.palettes.item(i).icon().isNull() for i in range(len(win.names
 def press(name):
     win.palettes.setCurrentRow(win.names.index(name))
     win.button.click()
-    while not win.isEnabled():
+    while win.busy:
         app.processEvents()
 win.mode.setCurrentIndex(2)
 win.wallpaper.setCurrentIndex(1)
@@ -346,7 +348,7 @@ def accept(editor):
     assert editor.save.isEnabled()
     return 1
 def wait():
-    while not win.isEnabled():
+    while win.busy:
         app.processEvents()
 w.Editor.exec = accept
 warnings.clear()
@@ -376,22 +378,82 @@ plasma("kdeglobals", "General", "AccentColor", "1,2,3")
 win.strength.put(2)
 back_to_it()
 assert win.plasma_values()["blur-strength"] == 2 and win.blur.isChecked() and win.speed.currentData() == "fast", win.plasma_values()
-assert win.used == "nord" and win.mode.currentIndex() == 1 and not win.accent_row.isHidden(), (win.used, win.mode.currentIndex(), win.mode_before, w.accent_set(), win.isEnabled())
+assert win.used == "nord" and win.mode.currentIndex() == 1 and not win.accent_row.isHidden(), (win.used, win.mode.currentIndex(), win.mode_before, w.accent_set())
 plasma("kdeglobals", "General", "ColorScheme", "Material3NordDark")
 plasma("kdeglobals", "General", "AccentColor", "")
 back_to_it()
 assert win.mode.currentIndex() == 2 and win.accent_row.isHidden()
+# A click on a palette that is not installed gets its package at once, and shows how
+import os
+tool = os.path.join(os.environ["PATH"].split(":")[0], "pkexec")
+before = open(tool).read()
+with open(tool, "w") as file:
+    file.write(before + 'echo "[ 3/12] Downloading"; /bin/sleep .3\n')
+def choose(name):
+    win.palettes.setCurrentRow(win.names.index(name))
+    win.palettes.itemClicked.emit(win.palettes.currentItem())
+win.show()
+choose("nord")
+assert not win.busy  # installed
+choose("matcha")
+assert win.busy and not win.log.isHidden() and not win.close()
+while win.progress.maximum() != 12:
+    app.processEvents()
+assert win.progress.value() == 3 and "Downloading" in win.log.toPlainText()
+wait()
+assert win.status.text().startswith("Installed") and win.log.isHidden() and win.progress.isHidden(), win.status.text()
+with open(tool, "w") as file:
+    file.write("#!/bin/sh\nexit 126\n")
+warnings.clear()
+choose("kanagawa")
+wait()
+assert win.status.text() == "Cancelled." and not warnings, warnings
+with open(tool, "w") as file:
+    file.write(before)
+# A click goes where it lands, every percent can be set, and typing works
+slider = win.look["panel"]
+win.sidebar.setCurrentRow(1)
+win.show()
+app.processEvents()
+def click(part):
+    at = w.QRectF(slider.rect()).center()
+    at.setX(slider.width() * part)
+    kind = w.QEvent.Type
+    for event in (kind.MouseButtonPress, kind.MouseButtonRelease):
+        app.sendEvent(slider, QMouseEvent(event, at, slider.mapToGlobal(at), w.Qt.MouseButton.LeftButton, w.Qt.MouseButton.LeftButton,
+                                          w.Qt.KeyboardModifier.NoModifier))
+    return slider.get()
+from PyQt6.QtGui import QMouseEvent
+assert [abs(click(x) - 100 * x) <= 6 for x in (.5, .3, .7, .1)] == [True] * 4 and click(0) == 0 and click(1) == 100, slider.get()
+slider.number.setValue(37)
+assert slider.get() == 37
+win.look["title"].number.setValue(41)
+assert win.look["title"].get() == win.look["title"].number.value() == 40
+# The notes of the releases, from a file instead of GitHub
+def news(text):
+    with open(sys.argv[1] + "/releases", "w") as file:
+        file.write(text)
+    w.RELEASES = "file://" + sys.argv[1] + "/releases"
+    dialog = w.News(win)
+    while dialog.text.toPlainText() == "Loading…":
+        app.processEvents()
+    return dialog.text.toPlainText()
+body = "**Fixed**\\n\\n- A thing\\n\\n![x](y.png)\\n\\n**Update**\\n\\nsudo"
+text = news('[{"tag_name": "v%s", "published_at": "2027-01-02T03:04:05Z", "draft": false, "body": "%s"}]' % (w.VERSION, body))
+assert "installed" in text and "A thing" in text and "sudo" not in text and "y.png" not in text, text
+assert "could not be loaded" in news("nonsense") and "could not be loaded" in news('{"message": "limit"}')
 win.sure = lambda *args: True
+win.palettes.setCurrentRow(win.names.index("mycafenoir"))
 win.used = None
 win.delete_palette()
 wait()
 assert "mycafenoir" not in win.names and not w.own()
 """
-    run = subprocess.run([sys.executable, "-c", test, gui], env=env, capture_output=True, text=True, timeout=60)
+    run = subprocess.run([sys.executable, "-c", test, gui], env=env, capture_output=True, text=True, timeout=80)
     assert run.returncode == 0, run.stderr
     done = calls()
     for wanted in ("com.anifyuli.material3norddark.desktop", "Material3NordAnimated",
-                   "pkexec dnf -y install plasma-material3-dracula"):
+                   "pkexec dnf -y install plasma-material3-dracula", "pkexec dnf -y install plasma-material3-matcha"):
         assert wanted in done, done
     assert (Path(env["XDG_CONFIG_HOME"]) / "gtk-3.0/material-3.css").exists()
 

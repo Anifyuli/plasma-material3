@@ -24,7 +24,7 @@ import build  # noqa: E402
 from palettes import KEYS, PALETTES, art, from_colour, own, save, scheme, settings, suffix  # noqa: E402
 
 PALETTES |= own()
-VERSION = "1.9.0"
+VERSION = "1.9.1"
 DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
 STYLE = "plasma/desktoptheme/Material3"
 # What the look changes in the Plasma style. Plasma takes every other file from the installed theme.
