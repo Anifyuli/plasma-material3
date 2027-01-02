@@ -43,6 +43,7 @@
 
 /* ---- Buttons: tonal pills; flat ones are text buttons ---- */
 button { border-radius: 16px; }
+treeview header button, columnview header button { border-radius: 0; } /* titles of columns */
 button.text-button:not(.flat):not(.link):not(.osd):not(.opaque):not(.destructive-action),
 combobox button.combo, dropdown > button, menubutton:not(.flat) > button.text-button {
     border-color: transparent;

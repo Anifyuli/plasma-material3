@@ -5,7 +5,7 @@
 #   --apply       install, then switch to the theme (auto, the default: light by day, dark by night)
 #   --gtk         install, then style GTK 3, GTK 4 and libadwaita apps too
 #   --lockscreen  install, then use the wallpaper on the lock screen
-#   --login       install, then use the wallpaper in Plasma Login Manager (asks for sudo)
+#   --login       install, then use the wallpaper and colours in Plasma Login Manager (asks for sudo)
 #   --full        all four of the above
 #   --list        only print the palettes that can be used ("--list all": those not installed too)
 #   --look        show the look and Plasma's settings for it; change them with KEY=VALUE..., or "standard" for the theme's own:
@@ -291,12 +291,30 @@ if want --login; then
     root=sudo; [[ -t 0 ]] || root=pkexec  # the GUI has no terminal to ask for a password in
     # It has colours of its own too, and would always show the light picture: say which one it should be.
     show=$mode; [[ $mode != auto ]] || show=day-night
+    # Its colours are chosen each time it starts. Light from sunrise to sunset: the 2nd and 4th of each five times
+    # in Plasma's own schedule. The "-" and the timeout: whatever goes wrong there, one can still log in.
+    case $mode in
+    dark) scheme=${own}Dark ;;
+    light) scheme=${own}Light ;;
+    *) scheme=$own'$$(busctl --user call org.kde.NightTime /org/kde/NightTime/Manager org.kde.NightTime.Manager Subscribe a{sv} 0 |'
+        scheme+=" awk -v RS=' ' -v n=\$\$(date +%%s)000 '\$\$1+0>1e11{c++; if(c%%5==2)a=\$\$1; if(c%%5==4&&n>=a&&n<\$\$1)l=1}"
+        scheme+=" END{print l?\\\"Light\\\":\\\"Dark\\\"}')" ;;
+    esac
+    unit="# Written by plasma-material3 --login. Delete this file to have the colours of Plasma Login Manager back.
+[Service]
+ExecStartPre=-/usr/bin/timeout 5 /bin/sh -c \"QT_QPA_PLATFORM=offscreen plasma-apply-colorscheme $scheme\""
     $root bash -euc '
         from=$1 to=/usr/local/share/wallpapers/$2 conf=$3 show=$4
         mkdir -p "${to%/*}"
         cp -rT "$from" "$to"
         cp -n "$conf" "$conf.before-material-3"
-        kwriteconfig6 --file "$conf" "${@:5}" Image "file://$to/#$show"
-    ' - "$share/wallpapers/$own" "$own" "$conf" "$show" "${image[@]}"
-    echo "Login wallpaper set. For colours: System Settings > Login Screen > Apply Plasma Settings."
+        kwriteconfig6 --file "$conf" "${@:6}" Image "file://$to/#$show"
+        if [[ $from != /usr/share/* ]]; then
+            mkdir -p /usr/local/share/color-schemes
+            cp "${from%/*/*}/color-schemes/$2"{Dark,Light}.colors /usr/local/share/color-schemes
+        fi
+        mkdir -p /etc/systemd/user/plasma-login.service.d
+        printf "%s\n" "$5" > /etc/systemd/user/plasma-login.service.d/material-3.conf
+    ' - "$share/wallpapers/$own" "$own" "$conf" "$show" "$unit" "${image[@]}"
+    echo "Login wallpaper and colours set."
 fi
