@@ -1,3 +1,9 @@
+plasma-material3 (1.9.2-1) unstable; urgency=medium
+
+  * The window can remove installed palettes again.
+
+ -- Anifyuli <anifyuli007@outlook.co.id>  Sat, 02 Jan 2027 14:00:00 +0000
+
 plasma-material3 (1.9.1-1) unstable; urgency=medium
 
   * The opacity of the panel is exactly what is set, also without blur.

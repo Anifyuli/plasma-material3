@@ -104,7 +104,7 @@ def packaged(*names):
             (share / f"plasma/look-and-feel/com.anifyuli.material3{suffix(name).lower()}{mode}.desktop").mkdir(parents=True)
         for moving in ("", "Animated"):
             (share / f"wallpapers/Material3{suffix(name)}{moving}").mkdir(parents=True)
-    for tool in ("plasma-apply-lookandfeel", "plasma-apply-wallpaperimage", "plasma-apply-desktoptheme", "dbus-send", "sudo", "pkexec", "dnf"):
+    for tool in ("plasma-apply-lookandfeel", "plasma-apply-wallpaperimage", "plasma-apply-desktoptheme", "dbus-send", "sudo", "pkexec", "dnf", "rpm"):
         (tools / tool).write_text(f'#!/bin/sh\necho "{tool} $*" >> "{TMP}/calls"\n')
         (tools / tool).chmod(0o755)
     (tools / "sleep").symlink_to("/bin/true")
@@ -443,6 +443,44 @@ text = news('[{"tag_name": "v%s", "published_at": "2027-01-02T03:04:05Z", "draft
 assert "installed" in text and "A thing" in text and "sudo" not in text and "y.png" not in text, text
 assert "could not be loaded" in news("nonsense") and "could not be loaded" in news('{"message": "limit"}')
 win.sure = lambda *args: True
+# An installed palette: its package goes, and what the look left of it in the home folder; not the one in use
+left = w.customize.DATA / "aurorae/themes/Material3NordDark"
+left.mkdir(parents=True, exist_ok=True)
+# Each package manager by its own database, and none for what is not from a package
+def system(*owns, suse=False):
+    w.shutil.which = lambda tool: tool
+    w.platform.freedesktop_os_release = lambda: {"ID_LIKE": "suse opensuse"} if suse else {"ID": "x"}
+    w.subprocess.run = lambda command, **options: type("", (), {"returncode": int(command[0] not in owns)})
+    return [" ".join(c or ["-"]) for c in (w.install_command("nord"), w.remove_command("nord"))]
+real = w.shutil.which, w.platform.freedesktop_os_release, w.subprocess.run
+n = "plasma-material3-nord"
+assert system("rpm") == [f"pkexec dnf -y install {n}", f"pkexec dnf -y remove --no-autoremove {n}"]
+assert system("rpm", suse=True) == [f"pkexec zypper --non-interactive install {n}", f"pkexec zypper --non-interactive remove {n}"]
+assert system("dpkg-query") == [f"pkexec apt-get -y install {n}", f"pkexec apt-get -y remove {n}"]
+assert system("pacman") == ["-", f"pkexec pacman -R --noconfirm {n}"]
+assert system() == ["-", "-"]
+win.used = None
+win.palettes.setCurrentRow(win.names.index("nord"))
+win.show_button()
+assert win.delete.isHidden()  # from install.sh
+w.shutil.which, w.platform.freedesktop_os_release, w.subprocess.run = real
+win.used = "nord"
+win.palettes.setCurrentRow(win.names.index("dracula"))
+win.show_button()
+assert win.delete.isHidden()  # not installed
+win.palettes.setCurrentRow(win.names.index("nord"))
+win.show_button()
+assert not win.delete.isHidden() and not win.delete.isEnabled()
+win.used = None
+win.show_button()
+assert win.delete.isEnabled()
+win.delete.click()
+wait()
+assert not left.exists() and not warnings, warnings
+left.mkdir()
+(left / "close.svg").touch()
+w.customize.forget("nord")
+assert left.exists()  # a copy from install.sh
 win.palettes.setCurrentRow(win.names.index("mycafenoir"))
 win.used = None
 win.delete_palette()
@@ -453,7 +491,8 @@ assert "mycafenoir" not in win.names and not w.own()
     assert run.returncode == 0, run.stderr
     done = calls()
     for wanted in ("com.anifyuli.material3norddark.desktop", "Material3NordAnimated",
-                   "pkexec dnf -y install plasma-material3-dracula", "pkexec dnf -y install plasma-material3-matcha"):
+                   "pkexec dnf -y install plasma-material3-dracula", "pkexec dnf -y install plasma-material3-matcha",
+                   "pkexec dnf -y remove --no-autoremove plasma-material3-nord"):
         assert wanted in done, done
     assert (Path(env["XDG_CONFIG_HOME"]) / "gtk-3.0/material-3.css").exists()
 

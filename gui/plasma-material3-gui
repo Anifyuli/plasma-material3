@@ -56,6 +56,8 @@ INDONESIAN = {
     "not installed": "belum terpasang",
     "Apply": "Terapkan", "Install and apply": "Pasang dan terapkan", "Back to Breeze": "Kembali ke Breeze",
     "Downloading and installing. Your password is needed for this.": "Mengunduh dan memasang. Kata sandi Anda diperlukan.",
+    "Removing. Your password is needed for this.": "Menghapus. Kata sandi Anda diperlukan.",
+    "Its package is removed. A click on the palette installs it again.": "Paketnya dihapus. Klik paletnya untuk memasangnya lagi.",
     "Installed. Choose Apply to use it.": "Terpasang. Pilih Terapkan untuk memakainya.", "Cancelled.": "Dibatalkan.",
     "Progress": "Proses", "Working…": "Sedang diproses…", "Could not finish.": "Tidak berhasil diselesaikan.",
     "Done. Restart running applications to pick up the new style.":
@@ -133,13 +135,30 @@ def tr(text):
     return INDONESIAN[text] if QLocale.system().uiLanguages()[0].startswith("id") else text
 
 
-def install_command(name):
-    """How this distribution installs the package of a palette; None if that is not known."""
-    for tool, *args in (("dnf", "-y", "install"), ("zypper", "--non-interactive", "install"),
-                        ("apt-get", "-y", "install")):
-        if shutil.which(tool):
-            return ["pkexec", tool, *args, "plasma-material3-" + name]
+def packaged(package):
+    """The package manager that installed this package; None if none did, as with install.sh."""
+    suse = "suse" in " ".join(platform.freedesktop_os_release().values()).lower() if Path("/etc/os-release").exists() else False
+    for query, tool in ((["rpm", "-q"], "zypper" if suse else "dnf"), (["dpkg-query", "-W"], "apt-get"), (["pacman", "-Q"], "pacman")):
+        if shutil.which(query[0]) and shutil.which(tool) and not subprocess.run([*query, package], capture_output=True).returncode:
+            return tool
     return None
+
+
+def install_command(name):
+    """How to install the package of a palette; None if the theme itself is not from a package."""
+    tool = packaged("plasma-material3")
+    if tool in (None, "pacman"):  # Arch: built with the PKGBUILD, there is no repository to get it from
+        return None
+    return ["pkexec", tool, "--non-interactive" if tool == "zypper" else "-y", "install", "plasma-material3-" + name]
+
+
+def remove_command(name):
+    """How to remove the package of a palette, and only that; None if it is not from a package."""
+    package = "plasma-material3-" + name
+    options = {"dnf": ["-y", "remove", "--no-autoremove"], "zypper": ["--non-interactive", "remove"],
+               "apt-get": ["-y", "remove"], "pacman": ["-R", "--noconfirm"]}
+    tool = packaged(package)
+    return ["pkexec", tool, *options[tool], package] if tool else None
 
 
 def output(*command):
@@ -641,7 +660,7 @@ class Window(QWidget):
         self.button.setEnabled(name in self.ready or mine or bool(install_command(name)))
         self.edit.setText(tr("Edit…" if mine else "New from this…"))
         self.edit.setToolTip("" if mine else tr("Make a palette of your own, starting with these colours"))
-        self.delete.setVisible(mine)
+        self.delete.setVisible(mine or name in self.ready and bool(remove_command(name)))
         self.delete.setEnabled(name != self.used)
         self.delete.setToolTip(tr("Palette in use. Apply another one to delete it.") if name == self.used else "")
 
@@ -693,6 +712,11 @@ class Window(QWidget):
 
     def delete_palette(self):
         name = self.chosen()
+        if name not in own():
+            if self.sure(tr("Delete the palette “%s”?") % PALETTES[name][0],
+                         tr("Its package is removed. A click on the palette installs it again."), tr("Delete")):
+                self.run([remove_command(name), [*CUSTOMIZE, "forget", name]], "Done.")
+            return
         if self.sure(tr("Delete the palette “%s”?") % PALETTES[name][0], tr("Its colours and wallpapers are removed."), tr("Delete")):
             own_palettes.save(palettes={n: p for n, p in own().items() if n != name})
             del PALETTES[name]
@@ -928,7 +952,8 @@ class Window(QWidget):
     def next(self):
         program, *args = self.queue.pop(0)
         packages = program == "pkexec"
-        self.say("Downloading and installing. Your password is needed for this." if packages else "Working…")
+        self.say("Working…" if not packages else "Removing. Your password is needed for this." if {"remove", "-R"} & {*args} else
+                 "Downloading and installing. Your password is needed for this.")
         self.text = ""
         self.log.clear()
         self.log.setVisible(packages)

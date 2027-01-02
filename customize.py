@@ -24,7 +24,7 @@ import build  # noqa: E402
 from palettes import KEYS, PALETTES, art, from_colour, own, save, scheme, settings, suffix  # noqa: E402
 
 PALETTES |= own()
-VERSION = "1.9.1"
+VERSION = "1.9.2"
 DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
 STYLE = "plasma/desktoptheme/Material3"
 # What the look changes in the Plasma style. Plasma takes every other file from the installed theme.
@@ -177,6 +177,11 @@ def palette(name, animated=False):
 
 
 def forget(name):
+    if name in PALETTES and not name.startswith("my"):  # its package is gone; take what the look put over it, but not a copy from install.sh
+        for folder in [DATA / f"aurorae/themes/Material3{suffix(name)}{mode}" for mode in ("Dark", "Light")]:
+            if not (folder / "close.svg").exists():
+                drop(folder)
+        return
     assert name.startswith("my") and name.isalnum(), name
     for path in paths(name):
         drop(DATA / path)
