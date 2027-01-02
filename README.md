@@ -47,6 +47,19 @@ sudo zypper addrepo https://download.opensuse.org/repositories/home:shukaku/open
 sudo zypper install plasma-material3
 ```
 
+**Debian Testing and Unstable, Ubuntu 26.10** ([OBS](https://build.opensuse.org/package/show/home:shukaku/plasma-material3)).
+Set `repo` to `Debian_Testing`, `Debian_Unstable` or `xUbuntu_26.10`:
+
+```sh
+repo=Debian_Testing
+url=https://download.opensuse.org/repositories/home:/shukaku/$repo
+sudo apt install curl gpg
+curl -fsSL $url/Release.key | gpg --dearmor | sudo tee /etc/apt/keyrings/shukaku.gpg >/dev/null
+echo "deb [signed-by=/etc/apt/keyrings/shukaku.gpg] $url/ /" | sudo tee /etc/apt/sources.list.d/shukaku.list
+sudo apt update
+sudo apt install plasma-material3
+```
+
 **Arch Linux** ([PKGBUILD](packaging/arch/PKGBUILD)), which builds and installs all palettes:
 
 ```sh
@@ -55,7 +68,7 @@ cd plasma-material3/packaging/arch
 makepkg -si
 ```
 
-On Fedora and openSUSE this installs the Baseline palette. The others are separate packages, such as `plasma-material3-nord`.
+On all but Arch this installs the Baseline palette. The others are separate packages, such as `plasma-material3-nord`.
 Then apply the theme:
 
 ```sh
@@ -85,8 +98,25 @@ folder take precedence over the package.
 ### Standalone, without a package
 
 This installs into your home folder (`~/.local/share`), only for your user and without root.
-It is made for Plasma 6.8 with Plasma Union. Without Union, as on Debian and Ubuntu, applications get the colours but keep
-the shapes of Breeze. The theme installs on Debian 13, but nobody has checked how it looks on its Plasma 6.3.
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/Anifyuli/plasma-material3/main/get.sh
+bash get.sh
+```
+
+It downloads the newest release, asks for the palette and applies it. The command `plasma-material3`, its completion for Bash
+and Fish and the **Material 3 Theme** window are installed too. If PyQt6 or `ffmpeg` is missing, it tells you what to install.
+
+```sh
+bash ~/.local/share/plasma-material3/get.sh             # update
+bash ~/.local/share/plasma-material3/get.sh --remove    # undo all of it
+```
+
+The theme is made for Plasma 6.8 with Plasma Union. Union 6.7, as on Debian Testing and Ubuntu 26.10, styles Qt Quick
+applications such as System Settings, but of other applications, such as Dolphin, little more than the buttons. Without Union, as on Debian 13 and Ubuntu 26.04, applications get the
+colours but keep the shapes of Breeze. It installs on Debian 13, but nobody has checked how it looks on its Plasma 6.3.
+
+### From a clone of this repository
 
 1. Install what it needs. PyQt6 and `ffmpeg` draw the wallpapers of palettes other than Baseline.
 
@@ -95,8 +125,9 @@ the shapes of Breeze. The theme installs on Debian 13, but nobody has checked ho
    sudo dnf install git plasma-union aurorae python3-pyqt6 /usr/bin/ffmpeg papirus-icon-theme
    # openSUSE Tumbleweed
    sudo zypper install git union6 aurorae6 python3-PyQt6 ffmpeg-8 papirus-icon-theme
-   # Debian 13
+   # Debian, Ubuntu
    sudo apt install git python3-pyqt6 python3-pyqt6.qtsvg ffmpeg papirus-icon-theme
+   sudo apt install kde-style-union kwin-style-aurorae    # not on Debian 13; on Ubuntu 26.04 only kwin-style-aurorae
    ```
 
 2. Get the theme and apply it. It asks for the palette.
@@ -182,10 +213,12 @@ Blur effect the panel is still see-through, but not blurred.
 | Window and shell completion | `gui/`, `completions/` |
 | Checks, run on every push | `tests/check.py` |
 | Fedora and openSUSE packages | `packaging/plasma-material3.spec` |
+| Debian and Ubuntu packages | `packaging/debian/` |
+| Standalone installer | `get.sh` |
 
-**To add a palette**, add a row to `PALETTES` in `palettes.py`, its name to the list at the top of `install.sh` and a
-`%palette` line to the spec. Everything else, including the wallpaper, is derived from it. The build fails if the main
-text colours are not readable.
+**To add a palette**, add a row to `PALETTES` in `palettes.py`, its name to the list at the top of `install.sh`, a
+`%palette` line to the spec and a package to `packaging/debian/control` and the `.dsc` in `packaging/obs/`. Everything
+else, including the wallpaper, is derived from it. The build fails if the main text colours are not readable.
 
 Previews without installing anything: run `./build.py nord`, then `PALETTE=nord tools/preview.py dark out.png` for the controls
 or `PALETTE=nord tools/preview-desktop.sh dark out.png` for a whole desktop.

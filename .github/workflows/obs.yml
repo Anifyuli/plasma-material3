@@ -1,6 +1,6 @@
-# Has the openSUSE Build Service fetch and build a new release; see packaging/obs/_service.
+# Has the Open Build Service fetch and build a new release; see packaging/obs/_service.
 # The secret is an OBS token that can only run the services of this one package.
-name: openSUSE packages
+name: OBS packages
 on:
   release:
     types: [published]

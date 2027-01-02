@@ -1,0 +1,45 @@
+#!/usr/bin/make -f
+# SPDX-License-Identifier: GPL-3.0-or-later
+SHELL := /bin/bash
+export HOME := $(CURDIR)/home
+export QT_QPA_PLATFORM := offscreen
+P := plasma-material3
+
+%:
+	dh $@
+
+override_dh_auto_clean:
+	rm -rf home dist
+
+# install.sh builds the theme and puts it in place in one go.
+override_dh_auto_install:
+	mkdir -p home
+	XDG_DATA_HOME=$(CURDIR)/debian/tmp/usr/share ./install.sh all
+
+execute_after_dh_auto_install:
+	# X11 cursors need PyQt6; without it they silently fall back to Breeze.
+	test -s debian/tmp/usr/share/icons/Material3Cursors/cursors/left_ptr
+	grep -q '^Inherits=Papirus' debian/tmp/usr/share/icons/Material3Light/index.theme
+	! grep -rIl '$(CURDIR)' debian/tmp
+
+# dh_missing fails the build if a file is in no package.
+override_dh_install:
+	printf 'usr/share/%s\n' plasma/{desktoptheme,layout-templates} icons/Material3{Dark,Light} union > debian/$(P).install
+	set -e; for p in $$(./install.sh --list all); do \
+		id=Material3; [[ $$p == gruvbox ]] || id+=$${p^}; \
+		printf 'usr/share/%s\n' {color-schemes/$${id}{Dark,Light}.colors,konsole/$${id}{Dark,Light}.colorscheme} \
+			plasma/look-and-feel/com.anifyuli.$${id,,}{dark,light}.desktop aurorae/themes/$${id}{Dark,Light} \
+			icons/$${id}Cursors wallpapers/$${id}{,Animated} > debian/$(P)-$$p.install; \
+	done
+	dh_install
+	dh_install -p$(P) install.sh usr/share/$(P)
+	dh_install -p$(P) gtk/*.css usr/share/$(P)/gtk
+	dh_link -p$(P) usr/share/$(P)/install.sh usr/bin/$(P)
+	dh_install -p$(P)-gui gui/$(P)-gui palettes.py usr/share/$(P)-gui
+	dh_install -p$(P)-gui previews/desktop-*.png usr/share/$(P)-gui/previews
+	dh_install -p$(P)-gui gui/com.anifyuli.material3.desktop usr/share/applications
+	dh_install -p$(P)-gui gui/com.anifyuli.material3.svg usr/share/icons/hicolor/scalable/apps
+	dh_link -p$(P)-gui usr/share/$(P)-gui/$(P)-gui usr/bin/$(P)-gui
+	install -Dm644 completions/$(P).bash debian/$(P)-completion/usr/share/bash-completion/completions/$(P)
+	dh_install -p$(P)-completion completions/$(P).fish usr/share/fish/vendor_completions.d
+	dh_install -p$(P)-completion completions/_$(P) usr/share/zsh/vendor-completions

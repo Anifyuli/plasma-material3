@@ -1,5 +1,7 @@
+<!-- Runs on the OBS server: takes main from GitHub, with the newest tag as version.
+     No buildtime services: Debian and Ubuntu do not have them. -->
 <services>
-  <service name="obs_scm">
+  <service name="tar_scm">
     <param name="scm">git</param>
     <param name="url">https://github.com/Anifyuli/plasma-material3.git</param>
     <param name="revision">main</param>
@@ -7,9 +9,18 @@
     <param name="versionformat">@PARENT_TAG@</param>
     <param name="versionrewrite-pattern">v(.*)</param>
     <param name="extract">packaging/plasma-material3.spec</param>
+    <param name="extract">packaging/obs/plasma-material3.dsc</param>
   </service>
-  <service name="tar" mode="buildtime"/>
-  <service name="recompress" mode="buildtime">
+  <!-- OBS wants debian/ next to the .dsc -->
+  <service name="tar_scm">
+    <param name="scm">git</param>
+    <param name="url">https://github.com/Anifyuli/plasma-material3.git</param>
+    <param name="revision">main</param>
+    <param name="subdir">packaging/debian</param>
+    <param name="filename">debian</param>
+    <param name="version">_none_</param>
+  </service>
+  <service name="recompress">
     <param name="file">*.tar</param>
     <param name="compression">gz</param>
   </service>

@@ -42,6 +42,14 @@ def palettes():
     lines = re.findall(r"^%palette (\w+) (\w+) (\w+)$", read("packaging/plasma-material3.spec"), re.M)
     assert {n: (i, low) for n, i, low in lines} == {
         n: ("Material3" + suffix(n), ("Material3" + suffix(n)).lower()) for n in names}, "spec"
+    control, dsc = read("packaging/debian/control"), read("packaging/obs/plasma-material3.dsc")
+    packages = re.findall(r"^Package: (.+)", control, re.M)
+    assert set(packages) == {"plasma-material3" + x for x in ("", "-gui", "-completion", *("-" + n for n in names))}, "Debian"
+    assert re.search(r"^Binary: (.+)", dsc, re.M)[1].split(", ") == packages, "Debian's list of packages"
+    assert re.search(r"^Build-Depends: .+", dsc, re.M)[0] in control, "Debian's build dependencies"
+    version = re.search(r"^Version: +(.+)", read("packaging/plasma-material3.spec"), re.M)[1]
+    assert f"Version: {version}-1\n" in dsc and f"-{version}.tar.gz\n" in dsc, "Debian's version"
+    assert read("packaging/debian/changelog").startswith(f"plasma-material3 ({version}-1)"), "Debian's changelog"
 
 
 def plasma_style():
@@ -66,7 +74,7 @@ def plasma_style():
         assert float(circle.get("fill-opacity")) > .4, f"the switch would lose its {handle}"
     # A widget whose picture lacks an element shows nothing there.
     for name, wanted in dict(
-            clock="ClockFace HourHand MinuteHand SecondHand HandCenterScrew",
+            clock="ClockFace HourHand HourHandShadow MinuteHand MinuteHandShadow SecondHand SecondHandShadow HandCenterScrew",
             notes=" ".join(x + "-notes" for x in "white black red orange yellow green blue pink".split()),
             timer=" ".join(x + end for end in ("", "_1") for x in [*"0123456789", "separator"])).items():
         assert set(wanted.split()) <= set(ids[f"widgets/{name}.svg"]), name
@@ -173,7 +181,9 @@ def without_union():
     env = packaged("baseline")
     env["XDG_DATA_DIRS"] = str(TMP / "none")
     script = TMP / "share/plasma-material3/install.sh"
-    script.write_text(script.read_text().replace('"${dirs[@]}" /usr/share; do\n    css=', '"${dirs[@]}"; do\n    css='))
+    text = script.read_text()
+    assert text.count('"${dirs[@]}" /usr/share; do\n    for css') == 1
+    script.write_text(text.replace('"${dirs[@]}" /usr/share; do\n    for css', '"${dirs[@]}"; do\n    for css'))
     command(env, "--apply", "dark")
     settings = Path(env["XDG_CONFIG_HOME"]) / "kdeglobals"
     assert not settings.exists() or "unionStyle" not in settings.read_text()

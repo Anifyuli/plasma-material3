@@ -70,10 +70,12 @@ paths=(
 breeze=
 IFS=: read -ra dirs <<<"${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 for d in "${dirs[@]}" /usr/share; do
-    css=${d%/}/union/styles/breeze/contents/css/style.css
-    [[ -f $css ]] && { breeze=$css; break; }
+    for css in union/styles/breeze/contents/css union/css/styles/breeze; do  # the second is Union 6.7
+        [[ -f ${d%/}/$css/style.css ]] && { breeze=${d%/}/$css/style.css; break 2; }
+    done
 done
-[[ ! $breeze && $1 != --remove ]] || paths+=(union/styles/material-3)
+[[ $breeze != */contents/css/style.css && $1 != --remove ]] || paths+=(union/styles/material-3)
+[[ $breeze != */css/styles/* && $1 != --remove ]] || paths+=(union/css/styles/material-3)
 for p in "${palettes[@]}"; do
     i=$(id "$p")
     paths+=(
@@ -161,6 +163,14 @@ python3 build.py "${palettes[@]}"
 if [[ $breeze ]]; then
     sed -i "s|/usr/share/union/styles/breeze/contents/css/style.css|$breeze|" \
         dist/union/styles/material-3/contents/css/style.css
+    if [[ $breeze == */css/styles/* ]]; then
+        mkdir -p dist/union/css/styles
+        cp -r dist/union/styles/material-3/contents/css dist/union/css/styles/material-3
+        cp -r dist/union/styles/material-3/contents/images dist/union/css/styles/material-3
+        sed -i 's|"../images/|"images/|' dist/union/css/styles/material-3/material.css
+        # One variable of Breeze's that 6.7 does not have yet.
+        sed -i 's/^:root {/&\n    --delegate-spacing: 4px;/' dist/union/css/styles/material-3/tokens.css
+    fi
 else
     sed -i 's/^widgetStyle=Union$/widgetStyle=Breeze/' dist/plasma/look-and-feel/*/contents/defaults
     echo "Plasma Union is not installed: applications get the colours, but keep Breeze's shapes."

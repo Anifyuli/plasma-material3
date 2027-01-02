@@ -1,0 +1,150 @@
+Source: plasma-material3
+Section: kde
+Priority: optional
+Maintainer: Anifyuli <anifyuli007@outlook.co.id>
+Build-Depends: bash, debhelper-compat (= 13), ffmpeg, kde-style-union, papirus-icon-theme, python3, python3-pyqt6, python3-pyqt6.qtsvg
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://github.com/Anifyuli/plasma-material3
+
+Package: plasma-material3
+Architecture: all
+Depends: ${misc:Depends}, kwin-style-aurorae, libkf6config-bin, plasma-material3-completion (= ${source:Version}), plasma-workspace
+Recommends: breeze-gtk-theme, kde-config-gtk-style, kde-style-union, papirus-icon-theme, plasma-material3-baseline
+Description: Material 3 theme for KDE Plasma 6
+ Light and dark Global Themes in the style of Material 3 and ChromeOS. This
+ package has what all palettes share: application style for Union, Plasma style,
+ icons, a ChromeOS-like panel layout and the plasma-material3 command. The
+ palettes, each with its own wallpaper, are in plasma-material3-baseline,
+ plasma-material3-nord and so on.
+ .
+ Run "plasma-material3 --apply" to switch to it, and "plasma-material3 --gtk"
+ to style GTK applications as well.
+
+Package: plasma-material3-gui
+Architecture: all
+Depends: ${misc:Depends}, plasma-material3 (= ${source:Version}), python3, python3-pyqt6, python3-pyqt6.qtsvg
+Description: Window for choosing the colours and mode of the Material 3 theme
+ Material 3 Theme shows the installed palettes with a preview of each, and
+ applies the chosen one to Plasma and, if wanted, to GTK applications, the lock
+ screen and the login screen.
+
+Package: plasma-material3-completion
+Architecture: all
+Section: shells
+Depends: ${misc:Depends}
+Description: Completion of plasma-material3 in Bash, Fish and Zsh
+ Completes the options of the plasma-material3 command, and the names of the
+ installed palettes, in Bash, Fish and Zsh.
+
+Package: plasma-material3-gruvbox
+Architecture: all
+Depends: ${misc:Depends}, plasma-material3 (= ${source:Version})
+Description: Material 3 theme for KDE Plasma 6: gruvbox colours
+ Light and dark Global Themes, window decoration, cursors, Konsole colours and
+ wallpapers of the Material 3 theme in gruvbox colours.
+ Apply it with "plasma-material3 --apply auto gruvbox".
+
+Package: plasma-material3-baseline
+Architecture: all
+Depends: ${misc:Depends}, plasma-material3 (= ${source:Version})
+Description: Material 3 theme for KDE Plasma 6: baseline colours
+ Light and dark Global Themes, window decoration, cursors, Konsole colours and
+ wallpapers of the Material 3 theme in baseline colours.
+ Apply it with "plasma-material3 --apply auto baseline".
+
+Package: plasma-material3-catppuccin
+Architecture: all
+Depends: ${misc:Depends}, plasma-material3 (= ${source:Version})
+Description: Material 3 theme for KDE Plasma 6: catppuccin colours
+ Light and dark Global Themes, window decoration, cursors, Konsole colours and
+ wallpapers of the Material 3 theme in catppuccin colours.
+ Apply it with "plasma-material3 --apply auto catppuccin".
+
+Package: plasma-material3-nord
+Architecture: all
+Depends: ${misc:Depends}, plasma-material3 (= ${source:Version})
+Description: Material 3 theme for KDE Plasma 6: nord colours
+ Light and dark Global Themes, window decoration, cursors, Konsole colours and
+ wallpapers of the Material 3 theme in nord colours.
+ Apply it with "plasma-material3 --apply auto nord".
+
+Package: plasma-material3-tokyonight
+Architecture: all
+Depends: ${misc:Depends}, plasma-material3 (= ${source:Version})
+Description: Material 3 theme for KDE Plasma 6: tokyonight colours
+ Light and dark Global Themes, window decoration, cursors, Konsole colours and
+ wallpapers of the Material 3 theme in tokyonight colours.
+ Apply it with "plasma-material3 --apply auto tokyonight".
+
+Package: plasma-material3-kanagawa
+Architecture: all
+Depends: ${misc:Depends}, plasma-material3 (= ${source:Version})
+Description: Material 3 theme for KDE Plasma 6: kanagawa colours
+ Light and dark Global Themes, window decoration, cursors, Konsole colours and
+ wallpapers of the Material 3 theme in kanagawa colours.
+ Apply it with "plasma-material3 --apply auto kanagawa".
+
+Package: plasma-material3-rosepine
+Architecture: all
+Depends: ${misc:Depends}, plasma-material3 (= ${source:Version})
+Description: Material 3 theme for KDE Plasma 6: rosepine colours
+ Light and dark Global Themes, window decoration, cursors, Konsole colours and
+ wallpapers of the Material 3 theme in rosepine colours.
+ Apply it with "plasma-material3 --apply auto rosepine".
+
+Package: plasma-material3-onedark
+Architecture: all
+Depends: ${misc:Depends}, plasma-material3 (= ${source:Version})
+Description: Material 3 theme for KDE Plasma 6: onedark colours
+ Light and dark Global Themes, window decoration, cursors, Konsole colours and
+ wallpapers of the Material 3 theme in onedark colours.
+ Apply it with "plasma-material3 --apply auto onedark".
+
+Package: plasma-material3-synthwave
+Architecture: all
+Depends: ${misc:Depends}, plasma-material3 (= ${source:Version})
+Description: Material 3 theme for KDE Plasma 6: synthwave colours
+ Light and dark Global Themes, window decoration, cursors, Konsole colours and
+ wallpapers of the Material 3 theme in synthwave colours.
+ Apply it with "plasma-material3 --apply auto synthwave".
+
+Package: plasma-material3-dracula
+Architecture: all
+Depends: ${misc:Depends}, plasma-material3 (= ${source:Version})
+Description: Material 3 theme for KDE Plasma 6: dracula colours
+ Light and dark Global Themes, window decoration, cursors, Konsole colours and
+ wallpapers of the Material 3 theme in dracula colours.
+ Apply it with "plasma-material3 --apply auto dracula".
+
+Package: plasma-material3-ristretto
+Architecture: all
+Depends: ${misc:Depends}, plasma-material3 (= ${source:Version})
+Description: Material 3 theme for KDE Plasma 6: ristretto colours
+ Light and dark Global Themes, window decoration, cursors, Konsole colours and
+ wallpapers of the Material 3 theme in ristretto colours.
+ Apply it with "plasma-material3 --apply auto ristretto".
+
+Package: plasma-material3-pipboy
+Architecture: all
+Depends: ${misc:Depends}, plasma-material3 (= ${source:Version})
+Description: Material 3 theme for KDE Plasma 6: pipboy colours
+ Light and dark Global Themes, window decoration, cursors, Konsole colours and
+ wallpapers of the Material 3 theme in pipboy colours.
+ Apply it with "plasma-material3 --apply auto pipboy".
+
+Package: plasma-material3-matcha
+Architecture: all
+Depends: ${misc:Depends}, plasma-material3 (= ${source:Version})
+Description: Material 3 theme for KDE Plasma 6: matcha colours
+ Light and dark Global Themes, window decoration, cursors, Konsole colours and
+ wallpapers of the Material 3 theme in matcha colours.
+ Apply it with "plasma-material3 --apply auto matcha".
+
+Package: plasma-material3-nightowl
+Architecture: all
+Depends: ${misc:Depends}, plasma-material3 (= ${source:Version})
+Description: Material 3 theme for KDE Plasma 6: nightowl colours
+ Light and dark Global Themes, window decoration, cursors, Konsole colours and
+ wallpapers of the Material 3 theme in nightowl colours.
+ Apply it with "plasma-material3 --apply auto nightowl".

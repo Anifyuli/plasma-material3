@@ -52,7 +52,8 @@ def tr(text):
 
 def install_command(name):
     """How this distribution installs the package of a palette; None if that is not known."""
-    for tool, *args in (("dnf", "-y", "install"), ("zypper", "--non-interactive", "install")):
+    for tool, *args in (("dnf", "-y", "install"), ("zypper", "--non-interactive", "install"),
+                        ("apt-get", "-y", "install")):
         if shutil.which(tool):
             return ["pkexec", tool, *args, "plasma-material3-" + name]
     return None
