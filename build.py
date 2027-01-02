@@ -405,14 +405,14 @@ def plasma_style():
     dots = "".join(f'<circle cx="{100 + 80 * math.sin(a):.2f}" cy="{100 - 80 * math.cos(a):.2f}" '
                    f'r="{3 if a in turns[::90] else 1.8}" {c("Text", .55)}/>' for a in turns[::30])
     s.item("ClockFace", 200, 200, f'<path d="M{edge}Z" {c("Background")}/><path d="M{edge}Z" {c("ViewFocus", .2)}/>{dots}')
-    # Empty 2 px around them: Plasma turns the picture, and its own edge would be jagged. Turning also softens the edges,
-    # so the shadow, which Plasma draws in the same place first, is the same picture; .25 px slimmer makes up for the two.
-    for hand, w, h, paint in (("HourHand", 16, 60, c("ViewFocus")), ("MinuteHand", 10, 82, c("Text"))):
-        for end in ("", "Shadow"):
-            s.item(hand + end, w + 4, h + 4,
-                   f'<rect x="2.25" y="2.25" width="{w - .5}" height="{h - .5}" rx="{w / 2 - .25}" {paint}/>')
-    for end in ("", "Shadow"):
-        s.item("SecondHand" + end, 14, 89, f'<circle cx="7" cy="82" r="4.75" {c("ViewFocus")}/>')
+    # Empty 2 px around them: Plasma turns the picture, and its own edge would be jagged. Turning also blurs the edges,
+    # so the shadow, which Plasma draws in the same place first, is the same picture at 70%. Stronger gets jagged when
+    # slightly tilted. Being .1 px slimmer makes up for the two: of all tried, this is closest to a perfect hand.
+    for end, a in (("", 1), ("Shadow", .7)):
+        for hand, w, h, colour in (("HourHand", 16, 60, "ViewFocus"), ("MinuteHand", 10, 82, "Text")):
+            s.item(hand + end, w + 4, h + 4, f'<rect x="2.1" y="2.1" width="{w - .2:g}" height="{h - .2:g}" '
+                                             f'rx="{w / 2 - .1:g}" {c(colour, a)}/>')
+        s.item("SecondHand" + end, 14, 89, f'<circle cx="7" cy="82" r="4.9" {c("ViewFocus", a)}/>')
     s.mark("Glass")
     s.item("HandCenterScrew", 8, 8, f'<circle cx="4" cy="4" r="3" {c("Background")}/>')
 
