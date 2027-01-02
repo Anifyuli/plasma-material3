@@ -1,3 +1,10 @@
+plasma-material3 (1.8.0-1) unstable; urgency=medium
+
+  * New upstream release. The style for Qt5 applications is not packaged here:
+    Debian and Ubuntu no longer have the Qt5 version of Breeze it builds on.
+
+ -- Anifyuli <anifyuli007@outlook.co.id>  Sat, 02 Jan 2027 09:00:00 +0000
+
 plasma-material3 (1.7.3-1) unstable; urgency=medium
 
   * Smoother hands on the analog clock when they are tilted.
