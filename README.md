@@ -234,7 +234,8 @@ Blur effect the panel is still see-through, but not blurred.
 - **GTK:** `--gtk` needs `kde-gtk-config` and `breeze-gtk`, with Breeze as the GTK theme. Colours follow the Plasma
   colour scheme; restart running applications after the mode changes. Flatpak applications need permission:
   `flatpak override --user --filesystem=xdg-config/gtk-3.0:ro --filesystem=xdg-config/gtk-4.0:ro`
-- **Login screen colours:** System Settings > Login Screen > Apply Plasma Settings.
+- **Login screen:** the wallpaper follows day and night with `--login auto`, and stays with `--login dark` or `light`. For the
+  colours: System Settings > Login Screen > Apply Plasma Settings.
 
 ## Source
 

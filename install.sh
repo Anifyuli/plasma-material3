@@ -289,12 +289,14 @@ if want --login; then
     [[ -f $conf ]] || { echo "Plasma Login Manager is not installed." >&2; exit 1; }
     # The greeter runs as its own user and cannot read your home directory.
     root=sudo; [[ -t 0 ]] || root=pkexec  # the GUI has no terminal to ask for a password in
+    # It has colours of its own too, and would always show the light picture: say which one it should be.
+    show=$mode; [[ $mode != auto ]] || show=day-night
     $root bash -euc '
-        from=$1 to=/usr/local/share/wallpapers/$2 conf=$3
+        from=$1 to=/usr/local/share/wallpapers/$2 conf=$3 show=$4
         mkdir -p "${to%/*}"
         cp -rT "$from" "$to"
         cp -n "$conf" "$conf.before-material-3"
-        kwriteconfig6 --file "$conf" "${@:4}" Image "file://$to/"
-    ' - "$share/wallpapers/$own" "$own" "$conf" "${image[@]}"
+        kwriteconfig6 --file "$conf" "${@:5}" Image "file://$to/#$show"
+    ' - "$share/wallpapers/$own" "$own" "$conf" "$show" "${image[@]}"
     echo "Login wallpaper set. For colours: System Settings > Login Screen > Apply Plasma Settings."
 fi

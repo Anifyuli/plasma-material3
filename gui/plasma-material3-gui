@@ -684,7 +684,7 @@ class Window(QWidget):
         else:
             queue = [] if name in self.ready else [install_command(name)]
         queue.append([COMMAND, "--apply", mode[self.mode.currentIndex()], name, wallpaper])
-        queue += [[COMMAND, flag, name] for box, flag in self.parts.items() if box.isChecked()]
+        queue += [[COMMAND, flag, mode[self.mode.currentIndex()], name] for box, flag in self.parts.items() if box.isChecked()]
         self.run(queue + self.look_again(name))
 
     def install(self):

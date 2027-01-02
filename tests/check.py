@@ -174,6 +174,10 @@ def cli():
     command(env, "--gtk")
     css = (config / "gtk-3.0/gtk.css").read_text()
     assert css.count("@import") == 2 and "/* mine */" in css, css
+    if Path("/etc/plasmalogin.conf").exists():
+        for mode, shown in (("auto", "day-night"), ("dark", "dark"), ("light", "light")):
+            command(env, "--login", mode, "nord")
+            assert f"Material3Nord /etc/plasmalogin.conf {shown} " in calls(), mode
     command(env, "--remove")
     css = (config / "gtk-3.0/gtk.css").read_text()
     assert "@import" not in css and "/* mine */" in css, css
