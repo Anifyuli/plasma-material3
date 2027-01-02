@@ -15,16 +15,11 @@ import sys
 import tempfile
 from pathlib import Path
 
-os.environ["QT_QPA_PLATFORM"] = "offscreen"
-from PyQt6.QtCore import QPointF, QRectF, Qt  # noqa: E402
-from PyQt6.QtGui import QColor, QGuiApplication, QImage, QPainter, QPainterPath, QPolygonF, QTransform  # noqa: E402
+from PyQt6.QtCore import QPointF, QRectF, Qt
+from PyQt6.QtGui import QColor, QGuiApplication, QImage, QPainter, QPainterPath, QPolygonF, QTransform
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from palettes import art, label, suffix  # noqa: E402
-
-app = QGuiApplication([])
-palette, moving = sys.argv[1], sys.argv[3:] == ["gif"]
-pkg = Path(sys.argv[2]) / f"Material3{suffix(palette)}{'Animated' if moving else ''}"
+from palettes import PALETTES, art, label, own, suffix  # noqa: E402
 
 # Flat shapes, no shadows or gradients. Where two shapes overlap, the overlap gets its own colour,
 # named upper_lower. The colours are in palettes.py.
@@ -100,14 +95,20 @@ def gif(art, out, w, h, seconds=10, fps=12.5):  # slow shapes: more frames only 
                "-filter_complex", "paletteuse=dither=none:diff_mode=rectangle", "-loop", "0", str(out))
 
 
-for mode, folder in (("Light", "images"), ("Dark", "images_dark")):
-    out = pkg / "contents" / folder
-    out.mkdir(parents=True, exist_ok=True)
-    for w, h in ((1920, 1080), (3840, 2160)):  # Plasma picks the one that suits the screen; 4K takes 4 times the CPU
-        if moving:
-            gif(art(palette, mode), out / f"{w}x{h}.gif", w, h)
-        else:
-            draw(art(palette, mode), w, h).save(str(out / f"{w}x{h}.png"))
-(pkg / "metadata.json").write_text(json.dumps({"KPlugin": {
-    "Id": pkg.name, "Name": label(palette) + " (animated)" * moving, "License": "GPL-3.0-or-later",
-    "Authors": [{"Name": "anifyuli"}]}}, indent=4) + "\n")
+if __name__ == "__main__":
+    os.environ["QT_QPA_PLATFORM"] = "offscreen"
+    app = QGuiApplication([])
+    PALETTES |= own()
+    palette, moving = sys.argv[1], sys.argv[3:] == ["gif"]
+    pkg = Path(sys.argv[2]) / f"Material3{suffix(palette)}{'Animated' if moving else ''}"
+    for mode, folder in (("Light", "images"), ("Dark", "images_dark")):
+        out = pkg / "contents" / folder
+        out.mkdir(parents=True, exist_ok=True)
+        for w, h in ((1920, 1080), (3840, 2160)):  # Plasma picks the one that suits the screen; 4K takes 4 times the CPU
+            if moving:
+                gif(art(palette, mode), out / f"{w}x{h}.gif", w, h)
+            else:
+                draw(art(palette, mode), w, h).save(str(out / f"{w}x{h}.png"))
+    (pkg / "metadata.json").write_text(json.dumps({"KPlugin": {
+        "Id": pkg.name, "Name": label(palette) + " (animated)" * moving, "License": "GPL-3.0-or-later",
+        "Authors": [{"Name": "anifyuli"}]}}, indent=4) + "\n")

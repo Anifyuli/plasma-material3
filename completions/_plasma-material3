@@ -3,11 +3,17 @@
 local -a actions=(
     '--apply:switch to the theme' '--gtk:style GTK applications' '--lockscreen:set the lock screen wallpaper'
     '--login:set the login screen wallpaper' '--full:all of the above' '--list:list the installed palettes'
-    '--remove:go back to Breeze'
+    '--remove:go back to Breeze' '--look:show or change transparency, corners and effects'
+    '--new:make a palette of your own' '--edit:change one of them' '--delete:delete one of them'
 )
 if ((CURRENT == 2)); then
     _describe action actions
-elif [[ $words[2] != --(list|remove) ]]; then
+elif [[ $words[2] == --look ]]; then
+    compadd -S '' -- panel= popup= panel-corner= popup-corner= window-corner= blur-strength=
+    compadd -- title=32 title=40 title=48 background=adaptive background=translucent background=opaque floating=on floating=off blur=on blur=off animations=off animations=fast animations=normal animations=slow accent=palette standard
+elif [[ $words[2] == --(edit|delete) ]]; then
+    compadd -- ${(M)${(f)"$(plasma-material3 --list 2>/dev/null)"}:#my*}
+elif [[ $words[2] != --(list|remove|new) ]]; then
     compadd -X mode auto dark light
     compadd -X wallpaper still animated keep
     compadd -X palette -- ${(f)"$(plasma-material3 --list 2>/dev/null)"}

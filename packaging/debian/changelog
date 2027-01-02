@@ -1,3 +1,12 @@
+plasma-material3 (1.9.0-1) unstable; urgency=medium
+
+  * The window makes palettes of your own, from one colour or colour by
+    colour.
+  * It changes how see-through and round panels, popups and windows are.
+  * The command does the same with --look, --new, --edit and --delete.
+
+ -- Anifyuli <anifyuli007@outlook.co.id>  Sat, 02 Jan 2027 12:00:00 +0000
+
 plasma-material3 (1.8.2-1) unstable; urgency=medium
 
   * New upstream release, without changes for Debian and Ubuntu.

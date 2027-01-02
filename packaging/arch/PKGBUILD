@@ -55,10 +55,14 @@ package_plasma-material3() {
 package_plasma-material3-gui() {
     pkgdesc='Window for choosing the colours and mode of the Material 3 theme'
     depends=(plasma-material3="$pkgver" python python-pyqt6 qt6-svg)
+    optdepends=('ffmpeg: animated wallpapers for palettes of your own')
     cd "$pkgbase-$pkgver"
     local dir=$pkgdir/usr/share/$pkgname
     install -Dm755 -t "$dir" gui/$pkgname
-    install -Dm644 -t "$dir" palettes.py
+    install -Dm644 -t "$dir" palettes.py build.py cursors.py customize.py
+    install -Dm644 -t "$dir/chromium-cursors" chromium-cursors/*
+    install -Dm644 -t "$dir/wallpaper" wallpaper/render.py
+    install -Dm644 -t "$dir/color-schemes" color-schemes/*.colors
     install -Dm644 -t "$dir/previews" previews/desktop-*.png
     install -d "$pkgdir/usr/bin"
     ln -s ../share/$pkgname/$pkgname "$pkgdir/usr/bin/$pkgname"

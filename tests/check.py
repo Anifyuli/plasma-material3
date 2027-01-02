@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Checks that need no Plasma session and change nothing outside a temporary folder: tests/check.py
+"""Checks that need no Plasma session and change nothing outside a temporary folder: tests/check.py [NAME...]
 
 Needs bash and kreadconfig6/kwriteconfig6. Without PyQt6, Fish or Zsh the checks for those are skipped, and say so.
 """
+import json
 import os
 import pty
 import re
@@ -49,6 +50,7 @@ def palettes():
     assert re.search(r"^Build-Depends: .+", dsc, re.M)[0] in control, "Debian's build dependencies"
     version = re.search(r"^Version: +(.+)", read("packaging/plasma-material3.spec"), re.M)[1]
     assert f"Version: {version}-1\n" in dsc and f"-{version}.tar.gz\n" in dsc, "Debian's version"
+    assert f'VERSION = "{version}"' in read("customize.py"), "the version in the window"
     assert read("packaging/debian/changelog").startswith(f"plasma-material3 ({version}-1)"), "Debian's changelog"
 
 
@@ -100,7 +102,9 @@ def packaged(*names):
     for name in names:
         for mode in ("dark", "light"):
             (share / f"plasma/look-and-feel/com.anifyuli.material3{suffix(name).lower()}{mode}.desktop").mkdir(parents=True)
-    for tool in ("plasma-apply-lookandfeel", "plasma-apply-wallpaperimage", "sudo", "pkexec", "dnf"):
+        for moving in ("", "Animated"):
+            (share / f"wallpapers/Material3{suffix(name)}{moving}").mkdir(parents=True)
+    for tool in ("plasma-apply-lookandfeel", "plasma-apply-wallpaperimage", "plasma-apply-desktoptheme", "dbus-send", "sudo", "pkexec", "dnf"):
         (tools / tool).write_text(f'#!/bin/sh\necho "{tool} $*" >> "{TMP}/calls"\n')
         (tools / tool).chmod(0o755)
     (tools / "sleep").symlink_to("/bin/true")
@@ -177,6 +181,73 @@ def cli():
     calls()
 
 
+def customized():
+    """A palette of one's own and another look go to the home folder, and the command can use them."""
+    try:
+        import PyQt6.QtSvg  # noqa: F401
+    except ImportError:
+        print("  PyQt6 with QtSvg is not installed: skipped")
+        return
+    from palettes import from_colour
+    for seed in ("000000", "ffffff", "808080", "ffff00", "0000ff", "ff0000", "00ff88"):
+        for tint in (0, .12, .3):
+            PALETTES["mytest"] = ("Test", *from_colour(seed, tint))
+            for mode in ("Dark", "Light"):
+                build.check(f"#{seed}", mode, build.roles(scheme("mytest", mode)))
+    colours = PALETTES.pop("mytest")[1:]
+    env = packaged("baseline", "nord")
+    home = Path(env["XDG_DATA_HOME"])
+    file = Path(env["XDG_CONFIG_HOME"]) / "plasma-material3.json"
+    file.parent.mkdir()
+
+    def customize(*args, ok=True, **saved):
+        file.write_text(json.dumps(saved))
+        run = subprocess.run([sys.executable, ROOT / "customize.py", *args], env=env, capture_output=True, text=True)
+        assert (run.returncode == 0) == ok, run.stderr
+    bad = {"../evil": ["x", *colours], "myshort": ["x", "123456", colours[1]], "myok": ["Fine", *colours]}
+    customize("palette", "../evil", ok=False, palettes=bad)
+    customize("palette", "myshort", ok=False, palettes=bad)
+    customize("palette", "myok", palettes=bad)
+    assert command(env, "--list").split() == ["baseline", "nord", "myok"]
+    for part in ("color-schemes/Material3MyokDark.colors", "icons/Material3MyokCursors/cursors/left_ptr",
+                 "wallpapers/Material3Myok/contents/images_dark/3840x2160.png", "aurorae/themes/Material3MyokLight/close.svg",
+                 "plasma/look-and-feel/com.anifyuli.material3myokdark.desktop/contents/previews/preview.png"):
+        assert (home / part).exists(), part
+    command(env, "--apply", "dark", "myok", "animated")  # it has no animated wallpaper
+    done = calls()
+    assert "com.anifyuli.material3myokdark.desktop" in done and f"{home}/wallpapers/Material3Myok\n" in done, done
+
+    style, frame = home / "plasma/desktoptheme/Material3", home / "aurorae/themes/Material3NordDark"
+    customize("look", "nord", look=dict(panel=20, title=48, popup="x", window_corner=999))
+    assert 'fill-opacity="0.2"' in (style / "translucent/widgets/panel-background.svg").read_text()
+    assert "TitleEdgeTop=12" in (frame / "Material3NordDarkrc").read_text()
+    # Without these Plasma takes its default theme instead.
+    assert (style / "metadata.json").exists() and (frame / "metadata.desktop").exists()
+    customize("look", "nord")
+    assert not style.exists() and not frame.exists(), "the standard look leaves files behind"
+    customize("forget", "myok")
+    command(env, "--look", ok=False)  # without the package of the window
+    gui = TMP / "share/plasma-material3-gui"
+    gui.parent.mkdir(exist_ok=True)
+    gui.symlink_to(ROOT)
+    command(env, "--look", "panel=35", "blur=off", "animations=slow")
+    shown = dict(line.split()[:2] for line in command(env, "--look").splitlines())
+    assert (shown["panel"], shown["popup"], shown["blur"], shown["animations"]) == ("35", "88", "off", "slow"), shown
+    for wrong in ("panel=101", "title=44", "panel", "nothing=1", "blur=maybe", "blur-strength=0", "accent=palette"):
+        command(env, "--look", wrong, ok=False)
+    assert json.loads(file.read_text())["look"]["panel"] == 35
+    command(env, "--look", "standard")
+    command(env, "--new", "Café Noir", "#E8467C", "20")
+    command(env, "--edit", "mycafenoir", "dark.accent=00ff88")
+    assert "#00ff88" in command(env, "--edit", "mycafenoir")
+    for wrong in (["--new", "x", "red"], ["--new", "", "ffffff"], ["--edit", "nord"], ["--edit", "mycafenoir", "dark.x=ffffff"],
+                  ["--edit", "mycafenoir", "light.bg=000000", "light.fg=000000", "light.view=ffffff"], ["--delete", "nord"]):
+        command(env, *wrong, ok=False)
+    command(env, "--delete", "mycafenoir")
+    assert not [p for p in home.rglob("*") if p.is_file()] and command(env, "--list").split() == ["baseline", "nord"]
+    calls()
+
+
 def without_union():
     env = packaged("baseline")
     env["XDG_DATA_DIRS"] = str(TMP / "none")
@@ -193,7 +264,7 @@ def without_union():
 def completion():
     env = packaged("baseline", "nord")
     script = ROOT / "completions/plasma-material3"
-    bash = ('source "$1"; COMP_WORDS=(plasma-material3 "${@:2}"); COMP_CWORD=$((${#COMP_WORDS[@]} - 1));'
+    bash = ('source "$1"; COMP_LINE="plasma-material3 ${*:2}"; COMP_POINT=${#COMP_LINE}; COMP_WORDS=(plasma-material3 "${@:2}"); COMP_CWORD=$((${#COMP_WORDS[@]} - 1));'
             '_plasma_material3; echo "${COMPREPLY[*]}"')
 
     def complete(*words):
@@ -202,6 +273,8 @@ def completion():
     assert complete("--ap") == ["--apply"]
     assert complete("--apply", "dark", "n") == ["nord"]
     assert complete("--remove", "") == []
+    assert complete("--look", "pa") == ["panel=", "panel-corner="]
+    assert complete("--look", "blur=o") == ["on", "off"]
     if shutil.which("fish"):
         out = subprocess.run(["fish", "-N", "-c", f"source {script}.fish; complete -C 'plasma-material3 --apply dark n'"],
                              env=env, capture_output=True, text=True).stdout
@@ -225,9 +298,14 @@ def window():
     gui = TMP / "gui"
     gui.mkdir()
     shutil.copy(ROOT / "gui/plasma-material3-gui", gui / "window.py")
-    shutil.copy(ROOT / "palettes.py", gui)
+    for part in ("palettes.py", "build.py", "cursors.py", "customize.py"):
+        shutil.copy(ROOT / part, gui)
+    for part in ("chromium-cursors", "color-schemes"):
+        shutil.copytree(ROOT / part, gui / part)
+    (gui / "wallpaper").mkdir()
+    shutil.copy(ROOT / "wallpaper/render.py", gui / "wallpaper")
     shutil.copytree(ROOT / "previews", gui / "previews", ignore=shutil.ignore_patterns("controls*", "palettes*"))
-    test = """
+    test = r"""
 import sys
 sys.path.insert(0, sys.argv[1])
 import window as w
@@ -250,7 +328,64 @@ press("nord")
 assert not warnings, warnings
 press("dracula")  # dnf is a stand-in, so the package does not appear and applying it must say so
 assert len(warnings) == 1 and "dracula" in warnings[0], warnings
-assert all(w.INDONESIAN.get(text) for text in [*w.MODES, *w.WALLPAPERS, *w.PARTS])
+import json, re
+source = open(w.__file__).read()
+texts = {json.loads(t) for t in re.findall(r'(?:\btr|heading|row|say)\(("[^"]*")', source)}
+texts |= {json.loads(t) for t in re.findall(r'(?:icon_button|slider|link|self\.run)\([^"\n]*(?:"[a-z_-]+", )("[A-Z][^"]*")', source)}
+texts |= {*w.MODES, *w.WALLPAPERS, *w.PARTS, *w.PANELS, *w.SPEEDS, *w.ROLES.values()}
+assert texts <= set(w.INDONESIAN), texts - set(w.INDONESIAN)
+
+# A palette of one's own, started from Gruvbox, whose colours are in files
+def accept(editor):
+    editor.name.setText("Café Noir")
+    assert editor.save.isEnabled()
+    editor.colours[0][w.KEYS.index("fg")] = editor.colours[0][w.KEYS.index("accent")] = "1d2021"
+    editor.show_colours()  # made readable again
+    editor.seed = "e8467c"
+    editor.fill()
+    assert editor.save.isEnabled()
+    return 1
+def wait():
+    while not win.isEnabled():
+        app.processEvents()
+w.Editor.exec = accept
+warnings.clear()
+win.palettes.setCurrentRow(win.names.index("gruvbox"))
+win.edit_palette()
+wait()
+assert not warnings and win.chosen() == "mycafenoir" in win.ready, (warnings, win.ready)
+press("mycafenoir")
+win.look["panel"].put(30)
+win.strength.put(4)
+win.blur.setChecked(False)
+win.apply_look()
+wait()
+assert w.settings()["look"]["panel"] == 30
+# What System Settings changes shows when the window is used again, but not over what was chosen here
+def plasma(file, group, key, value):
+    w.subprocess.run(["kwriteconfig6", "--file", file, "--group", group, "--key", key, value], check=True)
+def back_to_it():
+    app.sendEvent(win, w.QEvent(w.QEvent.Type.WindowActivate))
+win.show_look()
+plasma("kwinrc", "Effect-blur", "BlurStrength", "9")
+plasma("kwinrc", "Plugins", "blurEnabled", "true")
+plasma("kdeglobals", "KDE", "AnimationDurationFactor", "0.5")
+plasma("kdeglobals", "KDE", "AutomaticLookAndFeel", "false")
+plasma("kdeglobals", "General", "ColorScheme", "Material3NordLight")
+plasma("kdeglobals", "General", "AccentColor", "1,2,3")
+win.strength.put(2)
+back_to_it()
+assert win.plasma_values()["blur-strength"] == 2 and win.blur.isChecked() and win.speed.currentData() == "fast", win.plasma_values()
+assert win.used == "nord" and win.mode.currentIndex() == 1 and not win.accent_row.isHidden(), (win.used, win.mode.currentIndex(), win.mode_before, w.accent_set(), win.isEnabled())
+plasma("kdeglobals", "General", "ColorScheme", "Material3NordDark")
+plasma("kdeglobals", "General", "AccentColor", "")
+back_to_it()
+assert win.mode.currentIndex() == 2 and win.accent_row.isHidden()
+win.sure = lambda *args: True
+win.used = None
+win.delete_palette()
+wait()
+assert "mycafenoir" not in win.names and not w.own()
 """
     run = subprocess.run([sys.executable, "-c", test, gui], env=env, capture_output=True, text=True, timeout=60)
     assert run.returncode == 0, run.stderr
@@ -262,7 +397,8 @@ assert all(w.INDONESIAN.get(text) for text in [*w.MODES, *w.WALLPAPERS, *w.PARTS
 
 
 try:
-    for check in (palettes, plasma_style, cli, without_union, completion, window):
+    for check in [c for c in (palettes, plasma_style, cli, customized, without_union, completion, window)
+                  if not sys.argv[1:] or c.__name__ in sys.argv[1:]]:
         print(check.__name__)
         check()
     print("All checks passed.")

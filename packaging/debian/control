@@ -24,10 +24,12 @@ Description: Material 3 theme for KDE Plasma 6
 Package: plasma-material3-gui
 Architecture: all
 Depends: ${misc:Depends}, plasma-material3 (= ${source:Version}), python3, python3-pyqt6, python3-pyqt6.qtsvg
+Recommends: ffmpeg
 Description: Window for choosing the colours and mode of the Material 3 theme
  Material 3 Theme shows the installed palettes with a preview of each, and
  applies the chosen one to Plasma and, if wanted, to GTK applications, the lock
- screen and the login screen.
+ screen and the login screen. It also makes palettes of your own, and changes how
+ see-through and how round panels, popups and windows are.
 
 Package: plasma-material3-completion
 Architecture: all

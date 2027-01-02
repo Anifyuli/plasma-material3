@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 Name:           plasma-material3
-Version:        1.8.2
+Version:        1.9.0
 Release:        1%{?dist}
 Summary:        Material 3 theme for KDE Plasma 6
 # The cursors come from Chromium, the accent-coloured folders from Papirus.
@@ -67,13 +67,17 @@ Requires:       %{name} = %{version}-%{release}
 Group:          System/GUI/KDE
 Requires:       python3-PyQt6
 %else
-Requires:       python3-pyqt6-base
+# Not only -base: cursors need QtSvg.
+Requires:       python3-pyqt6
 %endif
+# Animated wallpapers of palettes made in the window
+Recommends:     /usr/bin/ffmpeg
 
 %description gui
 Material 3 Theme shows the installed palettes with a preview of each, and
 applies the chosen one to Plasma and, if wanted, to GTK applications, the lock
-screen and the login screen.
+screen and the login screen. It also makes palettes of your own, and changes how
+see-through and how round panels, popups and windows are.
 
 %package completion
 Summary:        Completion of plasma-material3 in Bash, Fish and Zsh
@@ -154,7 +158,10 @@ sed -i '1s|.*|#!/usr/bin/bash|' %{buildroot}%{_datadir}/%{name}/install.sh
 mkdir -p %{buildroot}%{_bindir}
 ln -s ../share/%{name}/install.sh %{buildroot}%{_bindir}/%{name}
 install -Dpm755 gui/%{name}-gui %{buildroot}%{_datadir}/%{name}-gui/%{name}-gui
-install -pm644 palettes.py %{buildroot}%{_datadir}/%{name}-gui/palettes.py
+install -pm644 -t %{buildroot}%{_datadir}/%{name}-gui palettes.py build.py cursors.py customize.py
+install -Dpm644 -t %{buildroot}%{_datadir}/%{name}-gui/chromium-cursors chromium-cursors/*
+install -Dpm644 -t %{buildroot}%{_datadir}/%{name}-gui/wallpaper wallpaper/render.py
+install -Dpm644 -t %{buildroot}%{_datadir}/%{name}-gui/color-schemes color-schemes/*.colors
 install -Dpm644 -t %{buildroot}%{_datadir}/%{name}-gui/previews previews/desktop-*.png
 ln -s ../share/%{name}-gui/%{name}-gui %{buildroot}%{_bindir}/%{name}-gui
 install -Dpm644 gui/com.anifyuli.material3.desktop %{buildroot}%{_datadir}/applications/com.anifyuli.material3.desktop
@@ -231,6 +238,12 @@ grep -q '^Inherits=Papirus' %{buildroot}%{_datadir}/icons/Material3Light/index.t
 %palette nightowl Material3Nightowl material3nightowl
 
 %changelog
+* Sat Jan 02 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.9.0-1
+- The window makes palettes of your own, from one colour or colour by colour
+- It changes the opacity and corners of panels and popups, and the corners and title bars of windows
+- It has Plasma's settings for floating panels, blur and animations too, and a page about the theme
+- The command does the same with --look, --new, --edit and --delete
+
 * Sat Jan 02 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.8.2-1
 - Do not cut off the text of narrow combo boxes in Qt5 applications
 

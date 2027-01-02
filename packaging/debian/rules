@@ -35,7 +35,8 @@ override_dh_install:
 	dh_install -p$(P) install.sh usr/share/$(P)
 	dh_install -p$(P) gtk/*.css usr/share/$(P)/gtk
 	dh_link -p$(P) usr/share/$(P)/install.sh usr/bin/$(P)
-	dh_install -p$(P)-gui gui/$(P)-gui palettes.py usr/share/$(P)-gui
+	dh_install -p$(P)-gui gui/$(P)-gui palettes.py build.py cursors.py customize.py chromium-cursors color-schemes usr/share/$(P)-gui
+	dh_install -p$(P)-gui wallpaper/render.py usr/share/$(P)-gui/wallpaper
 	dh_install -p$(P)-gui previews/desktop-*.png usr/share/$(P)-gui/previews
 	dh_install -p$(P)-gui gui/com.anifyuli.material3.desktop usr/share/applications
 	dh_install -p$(P)-gui gui/com.anifyuli.material3.svg usr/share/icons/hicolor/scalable/apps

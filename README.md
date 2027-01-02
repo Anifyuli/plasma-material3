@@ -90,6 +90,29 @@ mode and the wallpaper there; a palette that is not installed yet is installed f
 
 ![The Material 3 Theme window](previews/gui.png)
 
+The window also takes the theme further than Plasma's own settings:
+
+| Page | What you can change |
+|---|---|
+| **Palette** | **New from this…** starts a palette of your own from any other. Pick one colour and the rest follows, or set each colour for dark and light. It gets its own wallpaper, window decoration, cursors and Konsole colours. |
+| **Look** | Opacity and corners of the panel and of popups, corners and title bar height of windows. Beside them are Plasma's settings for the panel (adaptive, translucent, opaque, floating), blur and the speed of animations. |
+| **About** | Version, links, credits, and the versions of your system for a bug report. |
+
+- The command has the same options:
+
+  ```sh
+  plasma-material3 --look                                  # show the look and Plasma's settings for it
+  plasma-material3 --look panel=30 popup=70 floating=on    # change them; "--look standard" goes back
+  plasma-material3 --new "Café Noir" e8467c                # a palette around one colour
+  plasma-material3 --edit mycafenoir dark.accent=ffb4ab    # one colour of it; without one, show them all
+  plasma-material3 --apply auto mycafenoir
+  plasma-material3 --delete mycafenoir
+  ```
+- Settings that are Plasma's own stay Plasma's: what you change here shows in System Settings, and the other way round.
+- Your choices are kept in `~/.config/plasma-material3.json`, and the files made from them in `~/.local/share`.
+  **Standard look** and **Delete** remove those files again; do that before you uninstall the theme.
+- Animated wallpapers for your own palettes need `ffmpeg` and take about half a minute.
+
 **Completion** for Bash, Fish and Zsh is installed with the theme.
 
 If you installed the theme from source before, run `./install.sh --remove` first: copies in your home

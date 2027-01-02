@@ -1,12 +1,19 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Usage: ./install.sh [--apply | --gtk | --lockscreen | --login | --full | --list | --remove] [auto|dark|light] [PALETTE|all] [still|animated|keep]
+#        ./install.sh --look [KEY=VALUE...] | --new TITLE RRGGBB [TINT] | --edit NAME [KEY=RRGGBB...] | --delete NAME
 #   --apply       install, then switch to the theme (auto, the default: light by day, dark by night)
 #   --gtk         install, then style GTK 3, GTK 4 and libadwaita apps too
 #   --lockscreen  install, then use the wallpaper on the lock screen
 #   --login       install, then use the wallpaper in Plasma Login Manager (asks for sudo)
 #   --full        all four of the above
 #   --list        only print the palettes that can be used ("--list all": those not installed too)
+#   --look        show the look and Plasma's settings for it; change them with KEY=VALUE..., or "standard" for the theme's own:
+#                 panel popup (opacity in percent) panel-corner popup-corner window-corner title (pixels)
+#                 background floating blur blur-strength animations accent (Plasma's)
+#   --new         a palette of your own: TITLE RRGGBB [TINT]
+#   --edit        show its colours: NAME; change them: NAME dark.accent=RRGGBB light.bg=RRGGBB ...
+#   --delete      remove it: NAME
 #   PALETTE       baseline gruvbox catppuccin nord tokyonight kanagawa rosepine onedark synthwave dracula ristretto pipboy matcha nightowl
 #                 (default: the one in use, otherwise baseline; --apply and --full ask)
 #   still ...     the wallpaper (default: a new palette brings its own; "keep" leaves yours alone)
@@ -22,23 +29,37 @@ image=(--group Greeter --group Wallpaper --group org.kde.image --group General -
 
 [[ ${1:-} == --* ]] || set -- "" "$@"  # a palette alone: just install it
 all=($(sed -n 's/^#   PALETTE *//p' "$0"))
-mode=auto palette= wallpaper= palettes=()
-for arg in "${@:2}"; do
-    case $arg in
-    auto | dark | light) mode=$arg ;;
-    still | animated | keep) wallpaper=$arg ;;
-    *) [[ " all ${all[*]} " == *" $arg "* ]] && palette=$arg || set -- --help ;;
-    esac
-done
 # Gruvbox came first and keeps the plain ids.
 id() { [[ $1 == gruvbox ]] && echo Material3 || echo "Material3${1^}"; }
 # Palettes that can be used: every one from source, the installed packages otherwise.
+# The ones made in the window live in the home folder and have names that start with "my".
+home=${XDG_DATA_HOME:-$HOME/.local/share} mine=()
+for p in "$home"/plasma/look-and-feel/com.anifyuli.material3my*dark.desktop; do
+    [[ ! -d $p ]] || { p=${p##*material3}; mine+=("${p%dark.desktop}"); }
+done
 ready=()
 for p in "${all[@]}"; do
     i=$(id "$p")
     [[ $packaged && ! -d $data/plasma/look-and-feel/com.anifyuli.${i,,}dark.desktop ]] || ready+=("$p")
 done
+case ${1:-} in
+--look | --new | --edit | --delete)
+    for p in customize.py ../plasma-material3-gui/customize.py; do
+        [[ ! -f $p ]] || READY="${ready[*]}" COMMAND=$PWD/install.sh exec "$(command -v /usr/bin/python3 || echo python3)" "$p" "$@"
+    done
+    echo "This needs the package plasma-material3-gui." >&2
+    exit 1 ;;
+esac
+mode=auto palette= wallpaper= palettes=()
+for arg in "${@:2}"; do
+    case $arg in
+    auto | dark | light) mode=$arg ;;
+    still | animated | keep) wallpaper=$arg ;;
+    *) [[ " all ${all[*]} ${mine[*]} " == *" $arg "* ]] && palette=$arg || set -- --help ;;
+    esac
+done
 [[ $palette != all || ${1:-} != --list ]] || ready=("${all[@]}")
+ready+=("${mine[@]}")
 [[ ${1:-} != --list ]] || { [[ ! ${ready[*]} ]] || printf '%s\n' "${ready[@]}"; exit; }
 chosen=$palette used=
 if [[ ! $palette ]]; then
@@ -58,7 +79,12 @@ if [[ ! $palette ]]; then
     fi
 fi
 [[ $palette == all ]] && { palettes=("${all[@]}"); palette=baseline; } || palettes=("$palette")
-[[ ${1:-} != --remove ]] || palettes=("${all[@]}")
+share=$data made=dist
+if [[ " ${mine[*]} " == *" $palette "* ]]; then  # the window has put it in place already
+    share=$home made=$home
+    palettes=(baseline)
+fi
+[[ ${1:-} != --remove ]] || palettes=("${all[@]}" "${mine[@]}")
 own=$(id "$palette") pkg=com.anifyuli.$(id "$palette" | tr '[:upper:]' '[:lower:]')
 
 paths=(
@@ -141,7 +167,7 @@ case "${1:-}" in
     [[ ! $packaged ]] || { echo "Settings reverted. Remove the files with your package manager."; exit; }
     for p in "${paths[@]}"; do rm -rf -- "${data:?}/$p"; done
     if [[ $data == "$HOME/.local/share" ]]; then
-        for p in "${all[@]}"; do
+        for p in "${palettes[@]}"; do
             link=$HOME/.icons/$(id "$p")Cursors
             [[ ! -L $link ]] || rm -- "$link"
         done
@@ -152,7 +178,7 @@ case "${1:-}" in
 *) usage ;;
 esac
 
-if [[ $packaged && ! -d $data/plasma/look-and-feel/${pkg}dark.desktop ]]; then
+if [[ $packaged && ! -d $share/plasma/look-and-feel/${pkg}dark.desktop ]]; then
     echo "The $palette palette is not installed; its package is plasma-material3-$palette." >&2
     exit 1
 fi
@@ -190,7 +216,7 @@ for m in dark light; do
     fi
     sed -i "s/^Inherits=$default,/Inherits=$icons,/" "$theme"
     if [[ $icons == Papirus* ]] && has_icons "$icons"; then
-        python3 tools/accent-folders.py "$icon_dir" "${theme%/*}" "dist/color-schemes/$own${m^}.colors"
+        python3 tools/accent-folders.py "$icon_dir" "${theme%/*}" "$made/color-schemes/$own${m^}.colors"
     fi
     sed -i "s/start-here-kde-plasma/$(launcher_icon "$icons")/" \
         dist/plasma/layout-templates/com.anifyuli.material3.shelf/contents/layout.js
@@ -238,9 +264,10 @@ if want --apply; then
     if [[ $wallpaper != keep && $chosen$wallpaper ]]; then  # keep the moving one if that was in use
         moving=; ! grep -qs 'wallpapers/Material3.*Animated' "$config/plasma-org.kde.plasma.desktop-appletsrc" || moving=Animated
         case $wallpaper in still) moving= ;; animated) moving=Animated ;; esac
-        plasma-apply-wallpaperimage "$data/wallpapers/$own$moving"
+        [[ -d $share/wallpapers/$own$moving ]] || moving=  # one made in the window may have no moving one
+        plasma-apply-wallpaperimage "$share/wallpapers/$own$moving"
     else
-        echo "Wallpaper: plasma-apply-wallpaperimage $data/wallpapers/$own"
+        echo "Wallpaper: plasma-apply-wallpaperimage $share/wallpapers/$own"
     fi
 fi
 
@@ -252,7 +279,7 @@ fi
 
 if want --lockscreen; then
     for key in Image PreviewImage; do
-        kwriteconfig6 --file kscreenlockerrc "${image[@]}" $key "file://$data/wallpapers/$own/"
+        kwriteconfig6 --file kscreenlockerrc "${image[@]}" $key "file://$share/wallpapers/$own/"
     done
     echo "Lock screen wallpaper set."
 fi
@@ -268,6 +295,6 @@ if want --login; then
         cp -rT "$from" "$to"
         cp -n "$conf" "$conf.before-material-3"
         kwriteconfig6 --file "$conf" "${@:4}" Image "file://$to/"
-    ' - "$data/wallpapers/$own" "$own" "$conf" "${image[@]}"
+    ' - "$share/wallpapers/$own" "$own" "$conf" "${image[@]}"
     echo "Login wallpaper set. For colours: System Settings > Login Screen > Apply Plasma Settings."
 fi

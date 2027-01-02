@@ -35,7 +35,7 @@ timeout 15 spectacle -b -n -f -o "$out"
 kill \$client \$shell
 I
 env -u WAYLAND_DISPLAY -u DISPLAY HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" \
-    XDG_DATA_HOME="$tmp/data" XDG_RUNTIME_DIR="$tmp/run" XDG_DATA_DIRS="$dist:${ICONS_DIR:+$ICONS_DIR:}/usr/share" \
+    XDG_DATA_HOME="$tmp/data" XDG_CONFIG_DIRS="$tmp/config/kdedefaults:/etc/xdg" XDG_RUNTIME_DIR="$tmp/run" XDG_DATA_DIRS="$dist:${ICONS_DIR:+$ICONS_DIR:}/usr/share" \
     XDG_CURRENT_DESKTOP=KDE KDE_FULL_SESSION=true KDE_SESSION_VERSION=6 KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 \
     UNION_STYLE_NAME=material-3 UNION_DISABLE_STYLE_CACHE=1 QT_QPA_PLATFORM= \
     timeout 50 dbus-run-session kwin_wayland --virtual --no-lockscreen --width 1280 --height 720 \

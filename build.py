@@ -21,6 +21,8 @@ ROOT = Path(__file__).parent
 DIST = ROOT / "dist"
 ID = "Material3"
 
+# What the window can change, in pixels and percent.
+LOOK = dict(panel=50, popup=88, panel_corner=16, popup_corner=16, window_corner=12, title=40)
 ICONS = {"Dark": "PlasmaGroovbx", "Light": "PlasmaGroovbxLight"}  # inherited unless ICONS is set in install.sh
 
 
@@ -42,6 +44,18 @@ def roles(source):
         title=surface, title_off=surface,  # one surface with the header below; inactive only mutes the text
         on_title=get("WM", "activeForeground"), on_title_off=get("WM", "inactiveForeground"),
         outline=mix(surface, on, .45))
+
+
+def palette_of(name, mode):
+    """The colours of a palette that has files of its own, as in palettes.py."""
+    ini = configparser.RawConfigParser(strict=False)
+    ini.optionxform = str
+    ini.read_string(scheme(name, mode))
+    window, view = ini["Colors:Window"], ini["Colors:View"]
+    wanted = [window["BackgroundNormal"], view["BackgroundNormal"], window["BackgroundAlternate"], *(view[k] for k in (
+        "ForegroundNormal", "ForegroundInactive", "DecorationFocus", "ForegroundLink", "ForegroundNegative", "ForegroundNeutral",
+        "ForegroundPositive", "ForegroundVisited")), "214,93,14", "104,157,106"]
+    return " ".join(map(hexa, wanted))
 
 
 def hexa(rgb_text):
@@ -237,7 +251,7 @@ def c(name, alpha=1):
     return f'class="ColorScheme-{name}" fill="currentColor" fill-opacity="{alpha}"'
 
 
-def plasma_style():
+def plasma_style(look=LOOK):
     base = f"plasma/desktoptheme/{ID}/"
 
     def sheet(*paths):
@@ -249,15 +263,17 @@ def plasma_style():
     bg, text, primary = c("Background"), c("Text", .12), c("Highlight")
     # Variants Plasma picks from: plain without blur, translucent with it, solid/opaque for opaque panels.
     # Plain is also what "Translucent" means while KWin's blur effect is off.
-    glass = {"": .6, "translucent/": .5, "solid/": 1, "opaque/": 1}
+    panel = look["panel"] / 100
+    glass = {"": min(1, panel + .1), "translucent/": panel, "solid/": 1, "opaque/": 1}
+    popup = look["popup_corner"]
 
-    for path, r, margin, size in (("dialogs/background", 16, 8, 16), ("widgets/panel-background", 16, 4, 12),
-                                  ("widgets/tooltip", 8, 8, 10), ("widgets/background", 16, 12, 12), ("widgets/translucentbackground", 16, 12, 12)):
+    for path, r, margin, size in (("dialogs/background", popup, 8, 16), ("widgets/panel-background", look["panel_corner"], 4, 12),
+                                  ("widgets/tooltip", 8, 8, 10), ("widgets/background", popup, 12, 12), ("widgets/translucentbackground", popup, 12, 12)):
         for variant, alpha in glass.items():
             s = sheet(variant + path)
             # Only the panel and the widgets set to be see-through turn this clear; popups hold text and stay easier to read.
             clear = "panel" in path or "translucent" in path
-            s.frame("", r, c("Background", alpha if clear else max(alpha, .88)), margin, edge=c("Text", .10))
+            s.frame("", r, c("Background", alpha if clear else 1 if alpha == 1 and variant else look["popup"] / 100), margin, edge=c("Text", .10))
             s.frame("mask", r, 'fill="#000"')
             s.shadow("shadow", size, r, .2)
             if "panel" in path:
@@ -315,7 +331,7 @@ def plasma_style():
         s.frame(side + "-active-tab", 10, c("ViewFocus", CURRENT), 6, gap=4)  # the tray's reaches 4px over its neighbours
 
     s = sheet("widgets/plasmoidheading")
-    s.frame("header", 15, c("Text", .05), corners="tl tr")
+    s.frame("header", popup - 1, c("Text", .05), corners="tl tr")
     # Plasma rounds the lower corners of a popup or not, as it floats or touches the panel, but never tells the footer.
     # So the footer has no colour of its own, just a line above it.
     for row, h in (("top", 4), ("", 8), ("bottom", 4)):
@@ -482,13 +498,13 @@ GLYPHS = {
 }
 
 
-def decoration(palette, mode, p):
+def decoration(palette, mode, p, look=LOOK):
     name = ID + suffix(palette) + mode
     base = f"aurorae/themes/{name}/"
-    size, r, title = 32, 12, 40  # shadow padding, corner radius, title bar height
+    size, r, title = 32, look["window_corner"], look["title"]  # shadow padding, corner radius, title bar height
     # Aurorae cannot make KWin clip the client, so the frame must be wide enough for the client's
     # square bottom corners to fit inside the rounded ones.
-    border = 4
+    border = 4 if r <= 12 else 8
     depth = .30 if mode == "Dark" else .15  # kept lighter than the outline, or light corners look dirty
     assert border >= r * (1 - .5 ** .5), "client corners would stick out of the rounded frame"
 
@@ -513,6 +529,7 @@ def decoration(palette, mode, p):
                    'stroke-linecap="round" stroke-linejoin="round"/>')
         write(base + glyph + ".svg", str(s))
 
+    edge = (title - 24) // 2
     # Every length is a multiple of 4, which fractional scales (125%, 150%) map to whole pixels.
     write(base + f"{name}rc", f"""[General]
 ActiveTextColor={rgb(p['on_title'])},255
@@ -527,12 +544,12 @@ Shadow=true
 BorderLeft={border}
 BorderRight={border}
 BorderBottom={border}
-TitleEdgeTop=8
-TitleEdgeBottom=8
+TitleEdgeTop={edge}
+TitleEdgeBottom={edge}
 TitleEdgeLeft=12
 TitleEdgeRight=12
-TitleEdgeTopMaximized=8
-TitleEdgeBottomMaximized=8
+TitleEdgeTopMaximized={edge}
+TitleEdgeBottomMaximized={edge}
 TitleEdgeLeftMaximized=12
 TitleEdgeRightMaximized=12
 TitleBorderLeft=8
@@ -707,6 +724,21 @@ def check(name, mode, p):
         assert ratio >= 4.5, f"{name} {mode}: {fg} on {bg} is only {ratio:.2f}:1"
 
 
+def colours_of(name, look=LOOK):
+    """Everything of a palette but its wallpapers."""
+    own = ID + suffix(name)
+    for mode in ("Dark", "Light"):
+        source = scheme(name, mode)
+        p = roles(source)
+        check(name, mode, p)
+        write(f"color-schemes/{own}{mode}.colors", color_scheme(name, mode, source, p["on"], p["surface"]))
+        write(f"konsole/{own}{mode}.colorscheme", konsole_scheme(name, mode, source))
+        decoration(name, mode, p, look)
+        look_and_feel(name, mode, p)
+    # the light primary shows on both modes
+    cursors.build(DIST / f"icons/{own}Cursors", "#" + p["primary"], label(name))
+
+
 def wallpapers(name):
     if name == "baseline":  # drawn once and kept in the repository
         shutil.copytree(ROOT / "wallpaper", DIST / "wallpapers", ignore=shutil.ignore_patterns("*.py", "__pycache__"),
@@ -722,17 +754,7 @@ if __name__ == "__main__":
     assert set(names) <= set(PALETTES), f"palettes: {', '.join(PALETTES)}"
     shutil.rmtree(DIST, ignore_errors=True)
     for name in names:
-        for mode in ("Dark", "Light"):
-            source = scheme(name, mode)
-            p = roles(source)
-            check(name, mode, p)
-            own = ID + suffix(name)
-            write(f"color-schemes/{own}{mode}.colors", color_scheme(name, mode, source, p["on"], p["surface"]))
-            write(f"konsole/{own}{mode}.colorscheme", konsole_scheme(name, mode, source))
-            decoration(name, mode, p)
-            look_and_feel(name, mode, p)
-        # the light primary shows on both modes
-        cursors.build(DIST / f"icons/{own}Cursors", "#" + p["primary"], label(name))
+        colours_of(name)
         wallpapers(name)
     # The rest follows the active colour scheme, so all palettes share it.
     for mode, parent in ICONS.items():

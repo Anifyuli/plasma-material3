@@ -3,6 +3,9 @@
 
 Gruvbox has its own files in color-schemes/ and its own wallpaper colours.
 """
+import json
+import os
+import re
 from pathlib import Path
 
 KEYS = "bg view alt fg muted accent blue red yellow green magenta orange cyan".split()
@@ -68,6 +71,54 @@ def contrast(a, b):
     return (hi + .05) / (lo + .05)
 
 
+# ---------------------------------------------------------------- what the user made in the window
+def settings_file():
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "plasma-material3.json"
+
+
+def settings():
+    try:
+        return json.loads(settings_file().read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def save(**changes):
+    file = settings_file()
+    file.parent.mkdir(parents=True, exist_ok=True)
+    new = file.with_suffix(".new")
+    new.write_text(json.dumps(settings() | changes, indent=4, ensure_ascii=False) + "\n")
+    new.replace(file)
+
+
+def own():
+    """The user's own palettes. Their names start with "my" and end up in paths, so anything else is left out."""
+    return {name: tuple(p) for name, p in settings().get("palettes", {}).items()
+            if re.fullmatch("my[a-z0-9]+", name) and len(p) == 3 and p[0].isprintable()
+            and all(re.fullmatch(r"[0-9a-f]{6}( [0-9a-f]{6}){%d}" % (len(KEYS) - 1), c) for c in p[1:])}
+
+
+def from_colour(seed, tint=.12):
+    """Dark and light colours around one colour; `tint` is how much of it the backgrounds take."""
+    def one(mode, grounds, inks, towards, wanted):
+        others = PALETTES["baseline"][1 if mode == "Dark" else 2].split()[6:]
+        soft = mix(seed, "000000" if mode == "Dark" else "ffffff", .5)
+        # The glaring ones need a duller accent or less tint for text on them to be readable.
+        for part, dull in ((p / 4, d / 10) for p in range(4, -1, -1) for d in range(6)):
+            bg, view, alt = (mix(g, soft, min(1, tint * part * more)) for g, more in zip(grounds, (1, 1, 1.6)))
+            accent = next(a for a in (mix(seed, towards, t / 20) for t in range(21)) if contrast(a, bg) >= wanted)
+            text = " ".join([bg, view, alt, mix(inks[0], seed, .06), mix(inks[1], seed, .1), mix(accent, bg, dull)]
+                            + [mix(c, seed, .1) for c in others])
+            try:
+                adjusted(text, mode)
+                return text
+            except ValueError:
+                pass
+        raise ValueError(seed)
+    return (one("Dark", ("121214", "0c0c0e", "212124"), ("ececf0", "c4c4cc"), "ffffff", 7),
+            one("Light", ("fdfdff", "fdfdff", "f0f0f3"), ("1b1b1f", "4a4a52"), "000000", 4.5))
+
+
 def suffix(name):
     """Gruvbox came first and keeps the plain ids."""
     return "" if name == "gruvbox" else name.capitalize()
@@ -85,7 +136,11 @@ def primary(accent, fg):
 
 
 def colours(name, mode):
-    c = dict(zip(KEYS, PALETTES[name][1 if mode == "Dark" else 2].split(), strict=True))
+    return adjusted(PALETTES[name][1 if mode == "Dark" else 2], mode, name)
+
+
+def adjusted(text, mode, name=""):
+    c = dict(zip(KEYS, text.split(), strict=True))
     # Only as far as needed: text darker (or lighter) for the tonal boxes and the current item, then the accent for its labels.
     far = "ffffff" if mode == "Dark" else "000000"
     fg, accent = c["fg"], c["accent"]
