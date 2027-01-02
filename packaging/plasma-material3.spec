@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 Name:           plasma-material3
-Version:        1.8.1
+Version:        1.8.2
 Release:        1%{?dist}
 Summary:        Material 3 theme for KDE Plasma 6
 # The cursors come from Chromium, the accent-coloured folders from Papirus.
@@ -231,6 +231,9 @@ grep -q '^Inherits=Papirus' %{buildroot}%{_datadir}/icons/Material3Light/index.t
 %palette nightowl Material3Nightowl material3nightowl
 
 %changelog
+* Sat Jan 02 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.8.2-1
+- Do not cut off the text of narrow combo boxes in Qt5 applications
+
 * Sat Jan 02 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.8.1-1
 - Keep the text of combo boxes in Qt5 applications off the arrow
 
