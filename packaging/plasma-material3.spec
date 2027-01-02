@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 Name:           plasma-material3
-Version:        1.9.2
+Version:        1.9.3
 Release:        1%{?dist}
 Summary:        Material 3 theme for KDE Plasma 6
 # The cursors come from Chromium, the accent-coloured folders from Papirus.
@@ -238,6 +238,9 @@ grep -q '^Inherits=Papirus' %{buildroot}%{_datadir}/icons/Material3Light/index.t
 %palette nightowl Material3Nightowl material3nightowl
 
 %changelog
+* Sat Jan 02 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.9.3-1
+- Plasma keeps the theme's style after a restart when the look has been changed
+
 * Sat Jan 02 2027 Anifyuli <anifyuli007@outlook.co.id> - 1.9.2-1
 - The window can remove installed palettes again
 

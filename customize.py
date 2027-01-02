@@ -24,7 +24,7 @@ import build  # noqa: E402
 from palettes import KEYS, PALETTES, art, from_colour, own, save, scheme, settings, suffix  # noqa: E402
 
 PALETTES |= own()
-VERSION = "1.9.2"
+VERSION = "1.9.3"
 DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
 STYLE = "plasma/desktoptheme/Material3"
 # What the look changes in the Plasma style. Plasma takes every other file from the installed theme.
@@ -52,6 +52,21 @@ def setting(file, *groups, key, default=""):
 def change(file, *groups, key, value):
     """The command that changes one."""
     return ["kwriteconfig6", "--notify", "--file", file, *(x for group in groups for x in ("--group", group)), "--key", key, value]
+
+
+def unset(file, group, key, delete=True):
+    """Take a setting out of the user's file, so that the Global Theme decides again. Tells whether it had been marked as deleted.
+    KConfig deletes one that the Global Theme has too by writing `key[$d]`, and that hides the Global Theme's as well."""
+    if delete:
+        subprocess.run(["kwriteconfig6", "--file", file, "--group", group, "--key", key, "--delete"])
+    path = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / file
+    if not path.exists():
+        return False
+    text = path.read_text()
+    clean = re.sub(rf"(?m)(^\[{re.escape(group)}\]\n(?:(?!\[).*\n)*?){re.escape(key)}\[\$d\]\n", r"\1", text)
+    if clean != text:
+        path.write_text(clean)
+    return clean != text
 
 
 def call(service, path, method, *args):
@@ -213,13 +228,13 @@ def reload(style, frames):
     def config(*args, **env):
         return subprocess.run(["kreadconfig6", *args], capture_output=True, text=True, env=os.environ | env).stdout.strip()
 
-    def leave(*args):
+    def leave(file, group, key):
         """Going back writes down what the Global Theme had decided. Take that out again, unless the user had written it."""
-        if not config(*args, XDG_CONFIG_DIRS="/nonexistent"):
-            return lambda: subprocess.run(["kwriteconfig6", *args, "--delete"])
+        if not config("--file", file, "--group", group, "--key", key, XDG_CONFIG_DIRS="/nonexistent"):
+            return lambda: unset(file, group, key)
         return lambda: None
     if style and config("--file", "plasmarc", "--group", "Theme", "--key", "name") == "Material3":
-        tidy = leave("--file", "plasmarc", "--group", "Theme", "--key", "name")
+        tidy = leave("plasmarc", "Theme", "name")
         try:
             subprocess.run(["plasma-apply-desktoptheme", "default"], stdout=subprocess.DEVNULL)
             time.sleep(.3)
@@ -228,7 +243,7 @@ def reload(style, frames):
             tidy()
     group = ["--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "library"]
     if config(*group[:-1], "theme").removeprefix("__aurorae__svg__") in frames:
-        library, tidy = config(*group), leave(*group)
+        library, tidy = config(*group), leave("kwinrc", "org.kde.kdecoration2", "library")
         for value in ("org.kde.breeze", library):
             subprocess.run(["kwriteconfig6", *group, value])
             subprocess.run(["dbus-send", "--session", "--print-reply", "--dest=org.kde.KWin", "/KWin",
@@ -251,6 +266,9 @@ def put_look(names):
             if put(f"aurorae/themes/{i}", ["decoration.svg", i + "rc", "metadata.desktop"],
                    any(now[k] != standard[k] for k in ("window_corner", "title")), "close.svg"):
                 frames.append(i)
+    # 1.9.0 to 1.9.2 left these hidden, and Plasma then started with Breeze's style
+    style |= unset("plasmarc", "Theme", "name", delete=False)
+    unset("kwinrc", "org.kde.kdecoration2", "library", delete=False)
     reload(style, frames)
 
 

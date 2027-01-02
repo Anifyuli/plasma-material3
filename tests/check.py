@@ -224,6 +224,22 @@ def customized():
     assert "TitleEdgeTop=12" in (frame / "Material3NordDarkrc").read_text()
     # Without these Plasma takes its default theme instead.
     assert (style / "metadata.json").exists() and (frame / "metadata.desktop").exists()
+    # Plasma still has to find the Global Theme's style afterwards, also where 1.9.0 to 1.9.2 had hidden it
+    (TMP / "none").mkdir()
+    (TMP / "none/plasmarc").write_text("[Theme]\nname=Material3\n")
+    mine, tool = file.parent / "plasmarc", TMP / "bin/plasma-apply-desktoptheme"
+    before = tool.read_text()
+    tool.write_text(before + 'kwriteconfig6 --file plasmarc --group Theme --key name "$1"\n')
+    for text in ("", "[Theme]\nname[$d]\n\n[Wallpapers]\nname=x\n"):
+        mine.write_text(text)
+        customize("look", "nord", look=dict(panel=30 if text else 25))
+        assert "plasma-apply-desktoptheme Material3" in calls() and "[$d]" not in mine.read_text(), mine.read_text()
+        assert subprocess.run(["kreadconfig6", "--file", "plasmarc", "--group", "Theme", "--key", "name"], env=env,
+                              capture_output=True, text=True).stdout == "Material3\n"
+        assert "name=Material3" not in mine.read_text() and ("name=x" in mine.read_text()) == bool(text)
+    tool.write_text(before)
+    mine.unlink()
+    shutil.rmtree(TMP / "none")
     customize("look", "nord")
     assert not style.exists() and not frame.exists(), "the standard look leaves files behind"
     customize("forget", "myok")

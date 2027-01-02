@@ -1,3 +1,10 @@
+plasma-material3 (1.9.3-1) unstable; urgency=medium
+
+  * Plasma keeps the theme's style after a restart when the look has been
+    changed.
+
+ -- Anifyuli <anifyuli007@outlook.co.id>  Sat, 02 Jan 2027 15:00:00 +0000
+
 plasma-material3 (1.9.2-1) unstable; urgency=medium
 
   * The window can remove installed palettes again.
