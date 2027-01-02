@@ -219,7 +219,9 @@ public:
             break;
         case CE_ComboBoxLabel:
             if (const auto c = qstyleoption_cast<const QStyleOptionComboBox *>(o); c && s.enabled) {
-                const auto copy = recoloured(c, t.text);
+                auto copy = recoloured(c, t.text);
+                const int width = proxy()->subControlRect(CC_ComboBox, c, SC_ComboBoxEditField, w).width() - comboIcon(c) - 2;
+                copy.currentText = c->fontMetrics.elidedText(c->currentText, Qt::ElideRight, width);
                 return QProxyStyle::drawControl(e, &copy, p, w);
             }
             break;
@@ -343,7 +345,7 @@ public:
                 QStyleOptionComboBox copy(*b);
                 copy.subControls = o->subControls & SC_ComboBoxArrow;
                 if (!b->editable) // there the text field would cover it
-                    copy.rect.translate(o->direction == Qt::RightToLeft ? 6 : -6, 0);
+                    copy.rect.translate(o->direction == Qt::RightToLeft ? comboPadding(b, w) : -comboPadding(b, w), 0);
                 copy.state &= ~State_HasFocus;
                 return QProxyStyle::drawComplexControl(c, &copy, p, w);
             }
@@ -402,8 +404,10 @@ public:
     {
         if (const auto b = qstyleoption_cast<const QStyleOptionComboBox *>(o); b && c == CC_ComboBox) {
             QRect r = QProxyStyle::subControlRect(c, o, sc, w);
-            if (sc == SC_ComboBoxEditField && !b->editable)
-                r.adjust(6, 0, -6, 0); // the arrow moves in by as much
+            if (sc == SC_ComboBoxEditField && !b->editable) {
+                const int pad = comboPadding(b, w);
+                r.adjust(pad, 0, -pad, 0);
+            }
             return r;
         }
         const auto b = qstyleoption_cast<const QStyleOptionSlider *>(o);
@@ -478,6 +482,18 @@ public:
     }
 
 private:
+    static int comboIcon(const QStyleOptionComboBox *o)
+    {
+        return o->currentIcon.isNull() ? 0 : o->iconSize.width() + 4;
+    }
+
+    // Room on both sides of the text, beyond Breeze's. Some windows have a fixed size made for Breeze: there the text comes first.
+    int comboPadding(const QStyleOptionComboBox *o, const QWidget *w) const
+    {
+        const int room = QProxyStyle::subControlRect(CC_ComboBox, o, SC_ComboBoxEditField, w).width() - comboIcon(o) - 2;
+        return qBound(0, (room - o->fontMetrics.horizontalAdvance(o->currentText)) / 2, 6);
+    }
+
     void drawSlider(const QStyleOptionSlider *o, const Tokens &t, const Look &s, QPainter *p, const QWidget *w) const
     {
         const bool horizontal = o->orientation == Qt::Horizontal;
