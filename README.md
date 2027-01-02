@@ -95,6 +95,20 @@ mode and the wallpaper there; a palette that is not installed yet is installed f
 If you installed the theme from source before, run `./install.sh --remove` first: copies in your home
 folder take precedence over the package.
 
+### Qt5 applications
+
+They get the colours, icons and cursors, but the shapes of Breeze, because Plasma Union exists for Qt6 only. On Fedora and
+openSUSE the package `plasma-material3-qt5` gives them the shapes of Material 3 too. Restart the applications afterwards.
+
+- Flatpak applications cannot use it.
+- Debian and Ubuntu no longer have the Qt5 version of Breeze that it builds on.
+- From a clone, install the development files of Qt5 and KConfigWidgets for KF5, and then:
+
+  ```sh
+  cmake -S qt5 -B build/qt5 -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr && cmake --build build/qt5
+  sudo cmake --install build/qt5
+  ```
+
 ### Standalone, without a package
 
 This installs into your home folder (`~/.local/share`), only for your user and without root.
@@ -212,6 +226,7 @@ Blur effect the panel is still see-through, but not blurred.
 | GTK 3, GTK 4, libadwaita | `gtk/`; window button icons in `gtk/material-3/` |
 | Window and shell completion | `gui/`, `completions/` |
 | Checks, run on every push | `tests/check.py` |
+| Style for Qt5 applications | `qt5/` |
 | Fedora and openSUSE packages | `packaging/plasma-material3.spec` |
 | Debian and Ubuntu packages | `packaging/debian/` |
 | Standalone installer | `get.sh` |

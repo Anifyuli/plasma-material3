@@ -7,9 +7,13 @@ Summary:        Material 3 theme for KDE Plasma 6
 License:        GPL-3.0-or-later AND BSD-3-Clause AND GPL-3.0-only
 URL:            https://github.com/Anifyuli/plasma-material3
 Source0:        %{name}-%{version}.tar.gz
-BuildArch:      noarch
+# Only -qt5 is compiled. This package cannot be noarch beside it, the other ones are.
 
 BuildRequires:  bash
+BuildRequires:  cmake >= 3.16
+BuildRequires:  gcc-c++
+BuildRequires:  cmake(KF5ConfigWidgets)
+BuildRequires:  cmake(Qt5Widgets) >= 5.15
 BuildRequires:  findutils
 BuildRequires:  python3
 BuildRequires:  papirus-icon-theme
@@ -57,6 +61,7 @@ to style GTK applications as well.
 
 %package gui
 Summary:        Window for choosing the colours and mode of the Material 3 theme
+BuildArch:      noarch
 Requires:       %{name} = %{version}-%{release}
 %if 0%{?suse_version}
 Group:          System/GUI/KDE
@@ -72,16 +77,35 @@ screen and the login screen.
 
 %package completion
 Summary:        Completion of plasma-material3 in Bash, Fish and Zsh
+BuildArch:      noarch
 %{?suse_version:Group:          System/Shells}
 
 %description completion
 Completes the options of the plasma-material3 command, and the names of the
 installed palettes, in Bash, Fish and Zsh.
 
+%package qt5
+Summary:        Material 3 style for Qt5 applications
+Requires:       %{name} = %{version}-%{release}
+%if 0%{?suse_version}
+Group:          System/GUI/KDE
+Requires:       breeze6-style-qt5
+Requires:       plasma6-integration-plugin-qt5
+%else
+Requires:       plasma-breeze-qt5
+Requires:       plasma-integration-qt5
+%endif
+
+%description qt5
+Plasma Union, which gives applications the shapes of Material 3, exists for Qt6
+only. This plugin does the same for applications that still use Qt5. They pick
+it up by themselves while the theme is active.
+
 # %%palette NAME ID LOWERCASE_ID
 %define palette() %{expand:
 %package %1
 Summary:        Material 3 theme for KDE Plasma 6: %1 colours
+BuildArch:      noarch
 %{?suse_version:Group:          System/GUI/KDE}
 Requires:       %{name} = %{version}-%{release}
 
@@ -114,12 +138,16 @@ Apply it with "plasma-material3 --apply auto %1".
 %autosetup
 
 %build
-# install.sh builds the theme and puts it in place in one go.
+# install.sh builds the theme and puts it in place in one go, below.
+cmake -S qt5 -B qt5/build -DCMAKE_BUILD_TYPE=None -DCMAKE_INSTALL_PREFIX=%{_prefix} \
+    -DCMAKE_INSTALL_LIBDIR=%{_lib} -DCMAKE_CXX_FLAGS="%{optflags}"
+cmake --build qt5/build %{?_smp_mflags}
 
 %install
 export HOME="$PWD/home" QT_QPA_PLATFORM=offscreen
 mkdir -p "$HOME"
 XDG_DATA_HOME=%{buildroot}%{_datadir} ./install.sh all
+DESTDIR=%{buildroot} cmake --install qt5/build
 install -Dpm755 install.sh %{buildroot}%{_datadir}/%{name}/install.sh
 install -Dpm644 -t %{buildroot}%{_datadir}/%{name}/gtk gtk/*.css
 sed -i '1s|.*|#!/usr/bin/bash|' %{buildroot}%{_datadir}/%{name}/install.sh
@@ -181,6 +209,11 @@ grep -q '^Inherits=Papirus' %{buildroot}%{_datadir}/icons/Material3Light/index.t
 %dir %{_datadir}/zsh
 %dir %{_datadir}/zsh/site-functions
 %{_datadir}/zsh/site-functions/_%{name}
+
+%files qt5
+%license LICENSE
+%dir %{_libdir}/qt5/plugins/styles
+%{_libdir}/qt5/plugins/styles/libmaterial3qt5.so
 
 %palette gruvbox Material3 material3
 %palette baseline Material3Baseline material3baseline
