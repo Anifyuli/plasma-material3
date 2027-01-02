@@ -9,7 +9,7 @@
 #   --full        all four of the above
 #   --list        only print the palettes that can be used ("--list all": those not installed too)
 #   --look        show the look and Plasma's settings for it; change them with KEY=VALUE..., or "standard" for the theme's own:
-#                 panel popup (opacity in percent) panel-corner popup-corner window-corner title (pixels)
+#                 panel popup panel-edge (opacity in percent) panel-corner popup-corner window-corner title (pixels)
 #                 background floating blur blur-strength animations accent (Plasma's)
 #   --new         a palette of your own: TITLE RRGGBB [TINT]
 #   --edit        show its colours: NAME; change them: NAME dark.accent=RRGGBB light.bg=RRGGBB ...

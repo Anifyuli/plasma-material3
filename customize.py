@@ -24,7 +24,7 @@ import build  # noqa: E402
 from palettes import KEYS, PALETTES, art, from_colour, own, save, scheme, settings, suffix  # noqa: E402
 
 PALETTES |= own()
-VERSION = "1.9.5"
+VERSION = "1.9.6"
 DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
 STYLE = "plasma/desktoptheme/Material3"
 # What the look changes in the Plasma style. Plasma takes every other file from the installed theme.
@@ -36,7 +36,7 @@ PARTS = ["dialogs/background", "widgets/panel-background", "widgets/background",
 def look():
     """The chosen look; anything odd in the file counts as the default."""
     chosen = settings().get("look", {})
-    limits = dict(panel=(0, 100), popup=(40, 100), panel_corner=(4, 20), popup_corner=(4, 24), window_corner=(4, 20), title=(32, 48))
+    limits = dict(panel=(0, 100), popup=(40, 100), panel_edge=(0, 30), panel_corner=(4, 20), popup_corner=(4, 24), window_corner=(4, 20), title=(32, 48))
     return {k: v if type(v := chosen.get(k)) is int and limits[k][0] <= v <= limits[k][1] else default
             for k, default in build.LOOK.items()}
 
@@ -257,7 +257,7 @@ def put_look(names):
     build.plasma_style(now)
     files = [f"{variant}{part}.svg" for variant in ("", "translucent/", "solid/", "opaque/") for part in PARTS]
     style = put(STYLE, [f for f in files if (build.DIST / STYLE / f).exists()] + ["metadata.json", "plasmarc"], any(
-        now[k] != standard[k] for k in ("panel", "popup", "panel_corner", "popup_corner")), "widgets/button.svg")
+        now[k] != standard[k] for k in ("panel", "popup", "panel_edge", "panel_corner", "popup_corner")), "widgets/button.svg")
     frames = []
     for name in names:
         for mode in ("Dark", "Light"):
@@ -320,6 +320,12 @@ def sketch(name, mode, look, w=640, h=360):
         box(456, 208 + 24 * i, 120 - 28 * i, 6, 3, c["on"], .8)
 
     box(12, 312, 616, 38, look["panel_corner"], c["surface"], look["panel"] / 100)
+    line = QColor("#" + c["on"])
+    line.setAlphaF(look["panel_edge"] / 100)
+    g.setPen(line)
+    g.setBrush(Qt.BrushStyle.NoBrush)
+    g.drawRoundedRect(QRectF(12.5, 312.5, 615, 37), look["panel_corner"], look["panel_corner"])
+    g.setPen(Qt.PenStyle.NoPen)
     box(24, 320, 22, 22, 11, c["primary"])
     for i in range(5):
         box(234 + 36 * i, 319, 24, 24, 7, c["primary"] if i == 1 else c["primary_box"])
@@ -330,7 +336,7 @@ def sketch(name, mode, look, w=640, h=360):
 
 
 # ---------------------------------------------------------------- the command
-STEPS = dict(panel=range(0, 101), popup=range(40, 101), panel_corner=range(4, 21), popup_corner=range(4, 25),
+STEPS = dict(panel=range(0, 101), popup=range(40, 101), panel_edge=range(0, 31), panel_corner=range(4, 21), popup_corner=range(4, 25),
              window_corner=range(4, 21, 4), title=range(32, 49, 8))
 WORDS = {"background": ["adaptive", "translucent", "opaque"], "floating": ["on", "off"], "blur": ["on", "off"],
          "animations": list(ANIMATIONS), "accent": ["palette"]}

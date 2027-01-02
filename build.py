@@ -22,7 +22,7 @@ DIST = ROOT / "dist"
 ID = "Material3"
 
 # What the window can change, in pixels and percent.
-LOOK = dict(panel=50, popup=88, panel_corner=16, popup_corner=16, window_corner=12, title=40)
+LOOK = dict(panel=50, popup=88, panel_edge=10, panel_corner=16, popup_corner=16, window_corner=12, title=40)
 ICONS = {"Dark": "PlasmaGroovbx", "Light": "PlasmaGroovbxLight"}  # inherited unless ICONS is set in install.sh
 
 
@@ -273,7 +273,9 @@ def plasma_style(look=LOOK):
             s = sheet(variant + path)
             # Only the panel and the widgets set to be see-through turn this clear; popups hold text and stay easier to read.
             clear = "panel" in path or "translucent" in path
-            s.frame("", r, c("Background", alpha if clear else 1 if alpha == 1 and variant else look["popup"] / 100), margin, edge=c("Text", .10))
+            edge = look["panel_edge"] if "panel" in path else 10
+            s.frame("", r, c("Background", alpha if clear else 1 if alpha == 1 and variant else look["popup"] / 100), margin,
+                    edge=c("Text", edge / 100) if edge else None)
             s.frame("mask", r, 'fill="#000"')
             s.shadow("shadow", size, r, .2)
             if "panel" in path:

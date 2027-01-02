@@ -59,6 +59,7 @@ INDONESIAN = {
     "Removing. Your password is needed for this.": "Menghapus. Kata sandi Anda diperlukan.",
     "Its package is removed. A click on the palette installs it again.": "Paketnya dihapus. Klik paletnya untuk memasangnya lagi.",
     "Installed. Choose Apply to use it.": "Terpasang. Pilih Terapkan untuk memakainya.", "Cancelled.": "Dibatalkan.",
+    "Edge line": "Garis tepi", "The thin light line around the panel. 0 % removes it.": "Garis terang tipis di sekeliling panel. 0 % menghilangkannya.",
     "Progress": "Proses", "Working…": "Sedang diproses…", "Could not finish.": "Tidak berhasil diselesaikan.",
     "Done. Restart running applications to pick up the new style.":
         "Selesai. Buka ulang aplikasi yang sedang berjalan agar memakai gaya baru.",
@@ -738,7 +739,7 @@ class Window(QWidget):
     # -------------------------------- look
     def look_page(self):
         self.sketches = Sketches()
-        self.look = dict(panel=Slider(0, 100, 1, " %"), popup=Slider(40, 100, 1, " %"), panel_corner=Slider(4, 20, 2, " px"),
+        self.look = dict(panel=Slider(0, 100, 1, " %"), popup=Slider(40, 100, 1, " %"), panel_edge=Slider(0, 30, 1, " %"), panel_corner=Slider(4, 20, 2, " px"),
                          popup_corner=Slider(4, 24, 2, " px"), window_corner=Slider(4, 20, 4, " px"), title=Slider(32, 48, 8, " px"))
         self.panel_mode, self.speed = Combo(PANELS), Combo(SPEEDS)
         self.floating, self.blur, self.strength = QCheckBox(), QCheckBox(), Slider(1, 15)
@@ -752,6 +753,7 @@ class Window(QWidget):
                 row("Background", tr("Adaptive turns opaque when a window touches the panel"), self.panel_mode),
                 slider("panel", "Opacity", tr("0 % is clear. The panel setting “Opaque” ignores this.")),
                 slider("panel_corner", "Corners"),
+                slider("panel_edge", "Edge line", tr("The thin light line around the panel. 0 % removes it.")),
                 row("Floating", tr("Leaves a gap around the panel"), self.floating)),
             heading("Popups"), card(
                 slider("popup", "Opacity", tr("Menus, calendar, notifications and other windows of Plasma")),

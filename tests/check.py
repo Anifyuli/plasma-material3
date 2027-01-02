@@ -244,6 +244,10 @@ def customized():
     tool.write_text(before)
     mine.unlink()
     shutil.rmtree(TMP / "none")
+    # The line around the panel, and only that: popups keep theirs
+    customize("look", "nord", look=dict(panel_edge=0))
+    assert 'fill-opacity="0.1"' not in (style / "widgets/panel-background.svg").read_text()
+    assert 'fill-opacity="0.1"' in (style / "dialogs/background.svg").read_text()
     customize("look", "nord")
     assert not style.exists() and not frame.exists(), "the standard look leaves files behind"
     customize("forget", "myok")
@@ -294,7 +298,7 @@ def completion():
     assert complete("--ap") == ["--apply"]
     assert complete("--apply", "dark", "n") == ["nord"]
     assert complete("--remove", "") == []
-    assert complete("--look", "pa") == ["panel=", "panel-corner="]
+    assert complete("--look", "pa") == ["panel=", "panel-edge=", "panel-corner="]
     assert complete("--look", "blur=o") == ["on", "off"]
     if shutil.which("fish"):
         out = subprocess.run(["fish", "-N", "-c", f"source {script}.fish; complete -C 'plasma-material3 --apply dark n'"],
