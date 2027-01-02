@@ -3,6 +3,7 @@
 """Render the built theme offscreen, without touching the live session.
 
 Usage: [PALETTE=nord] tools/preview.py dark|light out.png [menu.png]     (needs PyQt6 and plasma-union)
+       QT=5 tools/preview.py ...     (needs PyQt5 and the plugin of qt5/)
 """
 import os
 import shutil
@@ -25,9 +26,14 @@ os.environ.update(
     XDG_DATA_DIRS=f"{dist}:/usr/local/share:/usr/share", QT_QPA_PLATFORM="offscreen", QT_QPA_PLATFORMTHEME="kde",
     UNION_STYLE_NAME="material-3", UNION_DISABLE_STYLE_CACHE="1", UNION_FORCE_PLATFORM="plasma")
 
-from PyQt6.QtCore import Qt  # noqa: E402  (environment must be set first)
-from PyQt6.QtGui import QIcon  # noqa: E402
-from PyQt6.QtWidgets import *  # noqa: E402,F403
+if os.environ.get("QT") == "5":  # the plugin of qt5/
+    from PyQt5.QtCore import Qt  # noqa: E402  (environment must be set first)
+    from PyQt5.QtGui import QIcon  # noqa: E402
+    from PyQt5.QtWidgets import *  # noqa: E402,F403
+else:
+    from PyQt6.QtCore import Qt  # noqa: E402
+    from PyQt6.QtGui import QIcon  # noqa: E402
+    from PyQt6.QtWidgets import *  # noqa: E402,F403
 
 app = QApplication(["preview"])
 style = QStyleFactory.create("Union")

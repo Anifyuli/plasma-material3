@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+cmake_minimum_required(VERSION 3.16)
+project(plasma-material3-qt5 CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_AUTOMOC ON)
+find_package(Qt5 5.15 REQUIRED COMPONENTS Widgets)
+find_package(KF5ConfigWidgets REQUIRED)
+include(GNUInstallDirs)
+set(QT5_PLUGIN_DIR ${CMAKE_INSTALL_LIBDIR}/qt5/plugins CACHE PATH "Where Qt5 looks for plugins")
+add_library(material3qt5 MODULE style.cpp)
+target_compile_options(material3qt5 PRIVATE -Wall -Wextra)
+target_link_libraries(material3qt5 Qt5::Widgets KF5::ConfigWidgets)
+install(TARGETS material3qt5 DESTINATION ${QT5_PLUGIN_DIR}/styles)
