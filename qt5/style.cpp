@@ -403,7 +403,7 @@ public:
         if (const auto b = qstyleoption_cast<const QStyleOptionComboBox *>(o); b && c == CC_ComboBox) {
             QRect r = QProxyStyle::subControlRect(c, o, sc, w);
             if (sc == SC_ComboBoxEditField && !b->editable)
-                r.translate(o->direction == Qt::RightToLeft ? -6 : 6, 0);
+                r.adjust(6, 0, -6, 0); // the arrow moves in by as much
             return r;
         }
         const auto b = qstyleoption_cast<const QStyleOptionSlider *>(o);
@@ -459,7 +459,7 @@ public:
         case CT_PushButton:
             return r + QSize(12, 0);
         case CT_ComboBox:
-            return r + QSize(6, 0);
+            return r + QSize(12, 0);
         case CT_CheckBox:
         case CT_RadioButton:
             return r + QSize(2, 0);
