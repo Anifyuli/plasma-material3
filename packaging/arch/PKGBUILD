@@ -3,7 +3,7 @@
 pkgbase=plasma-material3
 _palettes=(baseline gruvbox catppuccin nord tokyonight kanagawa rosepine onedark synthwave dracula ristretto pipboy matcha nightowl)
 pkgname=(plasma-material3 plasma-material3-gui plasma-material3-completion "${_palettes[@]/#/plasma-material3-}")
-pkgver=1.9.0
+pkgver=1.9.1
 pkgrel=1
 pkgdesc='Material 3 theme for KDE Plasma 6'
 arch=(any)
@@ -11,7 +11,7 @@ url=https://github.com/Anifyuli/plasma-material3
 license=(GPL-3.0-or-later BSD-3-Clause GPL-3.0-only)
 makedepends=(ffmpeg papirus-icon-theme python python-pyqt6 qt6-svg union)
 source=("$pkgbase-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('d3171453a0d548eb47dccab1c76230501da68c13e77bf8a6f1c6c7b36bd87fb7')
+sha256sums=('de48f9a3f86971cc4365d1d6adb6b6db314ea985eb417c6ea15a49ec82933c87')
 
 build() {
     cd "$pkgbase-$pkgver"
